@@ -1,0 +1,1206 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mensajes | SOCIAL WORLD</title>
+
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#080d16;
+    color:#ff5364;
+}
+
+header{
+    background:#101a29;
+    padding:16px 22px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    box-shadow:0 2px 15px #000;
+    border-bottom:2px solid #55dcff;
+}
+
+.logo{
+    font-size:23px;
+    font-weight:bold;
+    color:#65e5ff;
+}
+
+a{
+    color:#65e5ff;
+    text-decoration:none;
+    font-weight:bold;
+}
+
+a:hover{
+    color:#ff5364;
+}
+
+.contenedor{
+    max-width:1100px;
+    margin:25px auto;
+    padding:0 15px;
+}
+
+.panel{
+    background:#111b2b;
+    border:1px solid #2585a8;
+    border-radius:12px;
+    box-shadow:0 0 20px #000;
+    overflow:hidden;
+}
+
+h1{
+    padding:20px;
+    color:#ff5364;
+    font-size:24px;
+    border-bottom:1px solid #2585a8;
+}
+
+.chat{
+    display:grid;
+    grid-template-columns:300px 1fr;
+    min-height:600px;
+    border-top:1px solid #173b50;
+}
+
+.lista{
+    border-right:1px solid #2585a8;
+    padding:15px;
+    background:#0b1422;
+}
+
+.lista h2{
+    font-size:18px;
+    margin-bottom:12px;
+    color:#65e5ff;
+}
+
+.amigo{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px;
+    border-radius:10px;
+    cursor:pointer;
+    border-bottom:1px solid #18384b;
+    transition:.2s;
+}
+
+.amigo:hover,
+.amigo.activo{
+    background:#17364b;
+    border:1px solid #65e5ff;
+}
+
+.avatar{
+    width:43px;
+    height:43px;
+    border-radius:50%;
+    background:#123d55;
+    color:#65e5ff;
+    border:2px solid #65e5ff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    overflow:hidden;
+    flex-shrink:0;
+}
+
+.avatar img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.nombre{
+    font-weight:bold;
+    color:#ff5364;
+}
+
+.usuario{
+    font-size:12px;
+    color:#65cce8;
+    margin-top:4px;
+}
+
+.conversacion{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+    background:#101a29;
+}
+
+.chat-cabecera{
+    padding:15px;
+    border-bottom:1px solid #2585a8;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    font-weight:bold;
+    min-height:72px;
+    color:#65e5ff;
+}
+
+#nombreConversacion{
+    overflow-wrap:anywhere;
+}
+
+.mensajes{
+    flex:1;
+    padding:20px;
+    overflow-y:auto;
+    min-height:400px;
+    max-height:500px;
+    background:#080e18;
+}
+
+.burbuja{
+    max-width:85%;
+    padding:11px 14px;
+    border-radius:15px;
+    margin-bottom:14px;
+    overflow-wrap:anywhere;
+    white-space:pre-wrap;
+    border:1px solid #287f9e;
+}
+
+.mio{
+    background:#123e59;
+    color:#65e5ff;
+    margin-left:auto;
+    border-bottom-right-radius:4px;
+    border-color:#65e5ff;
+}
+
+.otro{
+    background:#251722;
+    color:#ff6877;
+    margin-right:auto;
+    border-bottom-left-radius:4px;
+    border-color:#a83249;
+}
+
+.hora{
+    display:block;
+    font-size:10px;
+    margin-top:5px;
+    opacity:.8;
+    color:#b8eaff;
+}
+
+.escribir{
+    padding:15px;
+    border-top:1px solid #2585a8;
+    display:flex;
+    gap:10px;
+    background:#101a29;
+}
+
+.escribir input{
+    flex:1;
+    min-width:0;
+    padding:13px;
+    border:1px solid #65e5ff;
+    border-radius:25px;
+    font-size:15px;
+    outline:none;
+    background:#080e18;
+    color:#ff5364;
+}
+
+.escribir input::placeholder{
+    color:#7ca9bb;
+}
+
+.escribir input:focus{
+    box-shadow:0 0 10px #65e5ff;
+}
+
+button{
+    border:1px solid #65e5ff;
+    border-radius:22px;
+    padding:12px 20px;
+    background:#123e59;
+    color:#65e5ff;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button:hover{
+    background:#1b5b78;
+    color:white;
+    box-shadow:0 0 10px #65e5ff;
+}
+
+button:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+}
+
+.vacio{
+    text-align:center;
+    color:#65cce8;
+    padding:35px 15px;
+    line-height:1.6;
+}
+
+.acciones-mensaje{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:9px;
+}
+
+.acciones-mensaje button{
+    font-size:11px;
+    padding:7px 10px;
+    border-radius:15px;
+    background:#111e30;
+    color:#65e5ff;
+    border:1px solid #65e5ff;
+}
+
+.mio .acciones-mensaje button{
+    background:#080e18;
+    color:#65e5ff;
+    border:1px solid #65e5ff;
+}
+
+.acciones-mensaje button:hover{
+    background:#a83249;
+    color:white;
+    border-color:#ff5364;
+}
+
+.boton-conversacion{
+    background:#8f2038;
+    color:white;
+    border:1px solid #ff5364;
+    padding:9px 12px;
+    font-size:12px;
+    flex-shrink:0;
+}
+
+.boton-conversacion:hover{
+    background:#c52d49;
+}
+
+.etiqueta-editado{
+    font-size:10px;
+    opacity:.8;
+    margin-top:5px;
+    color:#65e5ff;
+}
+
+.mensaje-eliminado{
+    font-style:italic;
+    opacity:.8;
+    color:#ff8290;
+}
+
+.zona-notificaciones{
+    position:relative;
+}
+
+.campana{
+    background:#123e59;
+    color:#65e5ff;
+    font-size:19px;
+    padding:10px 14px;
+}
+
+.contador{
+    background:#d52e49;
+    color:white;
+    border-radius:20px;
+    padding:2px 6px;
+    font-size:11px;
+    margin-left:3px;
+}
+
+.panel-notificaciones{
+    display:none;
+    position:absolute;
+    right:0;
+    top:48px;
+    width:310px;
+    max-height:380px;
+    overflow-y:auto;
+    background:#101a29;
+    color:#ff5364;
+    border:1px solid #65e5ff;
+    border-radius:12px;
+    box-shadow:0 5px 20px #000;
+    z-index:10;
+    padding:12px;
+}
+
+.panel-notificaciones.abierto{
+    display:block;
+}
+
+.panel-notificaciones h3{
+    margin:5px 0 12px;
+    color:#65e5ff;
+}
+
+.notificacion{
+    padding:12px;
+    border-bottom:1px solid #25485b;
+    cursor:pointer;
+    border-radius:8px;
+    font-size:14px;
+    color:#ff6877;
+}
+
+.notificacion:hover{
+    background:#1b3045;
+}
+
+.notificacion.no-leida{
+    background:#17364b;
+    border-left:3px solid #65e5ff;
+}
+
+.notificacion small{
+    display:block;
+    color:#65cce8;
+    margin-top:5px;
+}
+
+.sin-notificaciones{
+    padding:20px;
+    text-align:center;
+    color:#65cce8;
+}
+
+@media(max-width:650px){
+
+    .chat{
+        grid-template-columns:1fr;
+        min-height:550px;
+    }
+
+    .lista{
+        border-right:0;
+        border-bottom:1px solid #2585a8;
+    }
+
+    .lista-contenido{
+        display:flex;
+        overflow-x:auto;
+        gap:5px;
+    }
+
+    .amigo{
+        min-width:145px;
+        border:0;
+        flex-direction:column;
+        text-align:center;
+    }
+
+    .mensajes{
+        min-height:350px;
+        max-height:450px;
+    }
+
+    .burbuja{
+        max-width:92%;
+    }
+
+    header{
+        flex-wrap:wrap;
+    }
+
+    .panel-notificaciones{
+        position:fixed;
+        top:65px;
+        right:10px;
+        width:min(310px,calc(100vw - 20px));
+    }
+
+    .chat-cabecera{
+        flex-wrap:wrap;
+    }
+}
+
+.escribir{
+    position:relative;
+}
+
+#botonEmojis{
+    font-size:23px;
+    padding:8px 12px;
+    flex-shrink:0;
+}
+
+.panel-emojis{
+    display:none;
+    position:absolute;
+    bottom:65px;
+    left:10px;
+    width:270px;
+    padding:12px;
+    background:#101a29;
+    border:1px solid #65e5ff;
+    border-radius:12px;
+    box-shadow:0 0 15px #000;
+    grid-template-columns:repeat(6,1fr);
+    gap:5px;
+    z-index:20;
+}
+
+.panel-emojis.abierto{
+    display:grid;
+}
+
+.panel-emojis .emoji{
+    padding:7px 3px;
+    font-size:22px;
+    border:0;
+    background:transparent;
+    border-radius:8px;
+}
+
+.panel-emojis .emoji:hover{
+    background:#173e59;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+<div class="logo">SOCIAL WORLD 🌎</div>
+<div style="display:flex;align-items:center;gap:15px">
+<div class="zona-notificaciones">
+<button class="campana" id="botonCampana" type="button">
+🔔 <span id="contadorNotificaciones" class="contador" style="display:none">0</span>
+</button>
+<div class="panel-notificaciones" id="panelNotificaciones">
+<h3>🔔 Notificaciones</h3>
+<div id="listaNotificaciones"></div>
+</div>
+</div>
+<a href="index.html">🏠 Inicio</a>
+</div>
+</header>
+
+<div class="contenedor">
+<section class="panel">
+<h1>💬 Mensajes privados</h1>
+
+<div class="chat">
+
+<aside class="lista">
+<h2>👥 Mis amigos</h2>
+<div id="listaAmigos" class="lista-contenido"></div>
+</aside>
+
+<main class="conversacion">
+
+<div class="chat-cabecera" id="cabecera">
+<span id="nombreConversacion">Selecciona un amigo para conversar</span>
+<button id="eliminarConversacion" class="boton-conversacion" style="display:none">
+🗑️ Eliminar conversación
+</button>
+</div>
+
+<div class="mensajes" id="mensajes">
+<p class="vacio">Elige a uno de tus amigos para comenzar una conversación.</p>
+</div>
+
+
+<div class="escribir">
+<button type="button" id="botonEmojis" disabled>😊</button>
+
+<input id="textoMensaje" type="text" placeholder="Escribe un mensaje..." disabled>
+
+<button id="enviar" disabled>Enviar</button>
+
+<div id="panelEmojis" class="panel-emojis">
+    <button type="button" class="emoji">😀</button>
+    <button type="button" class="emoji">😂</button>
+    <button type="button" class="emoji">😍</button>
+    <button type="button" class="emoji">🥰</button>
+    <button type="button" class="emoji">😎</button>
+    <button type="button" class="emoji">😭</button>
+    <button type="button" class="emoji">😡</button>
+    <button type="button" class="emoji">🤣</button>
+    <button type="button" class="emoji">😘</button>
+    <button type="button" class="emoji">❤️</button>
+    <button type="button" class="emoji">💙</button>
+    <button type="button" class="emoji">🔥</button>
+    <button type="button" class="emoji">👍</button>
+    <button type="button" class="emoji">👏</button>
+    <button type="button" class="emoji">🙏</button>
+    <button type="button" class="emoji">🎉</button>
+    <button type="button" class="emoji">💯</button>
+    <button type="button" class="emoji">💕</button>
+</div>
+</div>
+
+
+</main>
+</div>
+</section>
+</div>
+
+<script>
+const CLAVE_AMISTADES="social_world_amistades";
+const CLAVE_CUENTAS="social_world_cuentas";
+const CLAVE_PERFILES="social_world_perfiles";
+const CLAVE_MENSAJES="social_world_mensajes";
+const CLAVE_NOTIFICACIONES="social_world_notificaciones";
+const CLAVE_CONVERSACIONES_OCULTAS="social_world_conversaciones_ocultas";
+
+// ACCESO DIRECTO PARA LA VERSION DE PRUEBA
+let sesion;
+
+try{
+    sesion=JSON.parse(sessionStorage.getItem("social_world_usuario"));
+}catch(e){
+    sesion=null;
+}
+
+if(!sesion || !sesion.usuario){
+    sesion={usuario:"prueba123"};
+
+    sessionStorage.setItem(
+        "social_world_usuario",
+        JSON.stringify(sesion)
+    );
+}
+
+const actual=sesion.usuario;
+let amigoSeleccionado=null;
+
+function leer(clave,defecto){
+    try{
+        const valor=JSON.parse(localStorage.getItem(clave));
+        return valor ?? defecto;
+    }catch(e){
+        return defecto;
+    }
+}
+
+function guardar(clave,datos){
+    localStorage.setItem(clave,JSON.stringify(datos));
+}
+
+function cuentas(){
+    return leer(CLAVE_CUENTAS,[]);
+}
+
+function perfiles(){
+    return leer(CLAVE_PERFILES,{});
+}
+
+function amistades(){
+    return leer(CLAVE_AMISTADES,{solicitudes:[],amigos:[]});
+}
+
+function nombre(usuario){
+    const cuenta=cuentas().find(c=>c.usuario===usuario);
+    const perfil=perfiles()[usuario]||{};
+    return perfil.nombre||(cuenta&&cuenta.nombre)||usuario;
+}
+
+function foto(usuario){
+    return perfiles()[usuario]?.foto||"";
+}
+
+function obtenerAmigos(){
+    const datos=amistades();
+
+    return datos.amigos.map(a=>{
+        if(a.usuario1===actual)return a.usuario2;
+        if(a.usuario2===actual)return a.usuario1;
+        return null;
+    }).filter(Boolean);
+}
+
+function claveConversacion(u1,u2){
+    return [u1,u2].sort().join("__");
+}
+
+function todosLosMensajes(){
+    return leer(CLAVE_MENSAJES,{});
+}
+
+function obtenerNotificaciones(){
+    const datos=leer(CLAVE_NOTIFICACIONES,[]);
+    return Array.isArray(datos)?datos:[];
+}
+
+function guardarNotificaciones(datos){
+    guardar(CLAVE_NOTIFICACIONES,datos);
+}
+
+function notificarMensaje(destinatario,emisor,texto){
+    const notificaciones=obtenerNotificaciones();
+
+    notificaciones.push({
+        id:Date.now()+"_"+Math.random().toString(16).slice(2),
+        para:destinatario,
+        de:emisor,
+        tipo:"mensaje",
+        texto:texto.length>65?texto.slice(0,65)+"...":texto,
+        fecha:new Date().toLocaleString("es-PE"),
+        leida:false
+    });
+
+    guardarNotificaciones(notificaciones);
+}
+
+function conversacionesOcultas(){
+    return leer(CLAVE_CONVERSACIONES_OCULTAS,{});
+}
+
+function conversacionEstaOculta(clave){
+    const ocultas=conversacionesOcultas();
+    return Array.isArray(ocultas[actual]) && ocultas[actual].includes(clave);
+}
+
+function mostrarConversacionDeNuevo(clave){
+    const ocultas=conversacionesOcultas();
+
+    if(!Array.isArray(ocultas[actual])){
+        ocultas[actual]=[];
+    }
+
+    ocultas[actual]=ocultas[actual].filter(c=>c!==clave);
+    guardar(CLAVE_CONVERSACIONES_OCULTAS,ocultas);
+}
+
+function crearAvatar(usuario){
+    const div=document.createElement("div");
+    div.className="avatar";
+
+    const imagen=foto(usuario);
+
+    if(imagen){
+        const img=document.createElement("img");
+        img.src=imagen;
+        img.alt="Foto de "+nombre(usuario);
+        div.appendChild(img);
+    }else{
+        div.textContent=nombre(usuario).charAt(0).toUpperCase();
+    }
+
+    return div;
+}
+
+function mostrarAmigos(){
+    const lista=document.getElementById("listaAmigos");
+    lista.replaceChildren();
+
+    const amigos=obtenerAmigos();
+
+    if(amigos.length===0){
+        const p=document.createElement("p");
+        p.className="vacio";
+        p.textContent="Todavía no tienes amigos. Agrega amigos primero.";
+        lista.appendChild(p);
+        return;
+    }
+
+    amigos.forEach(usuario=>{
+        const item=document.createElement("div");
+        item.className="amigo";
+
+        if(usuario===amigoSeleccionado){
+            item.classList.add("activo");
+        }
+
+        item.appendChild(crearAvatar(usuario));
+
+        const info=document.createElement("div");
+
+        const n=document.createElement("div");
+        n.className="nombre";
+        n.textContent=nombre(usuario);
+
+        const u=document.createElement("div");
+        u.className="usuario";
+        u.textContent="@"+usuario;
+
+        info.append(n,u);
+        item.appendChild(info);
+
+        item.addEventListener("click",()=>seleccionarAmigo(usuario));
+
+        lista.appendChild(item);
+    });
+}
+
+function actualizarCabecera(){
+    const titulo=document.getElementById("nombreConversacion");
+    const boton=document.getElementById("eliminarConversacion");
+
+    if(amigoSeleccionado){
+        titulo.textContent="💬 "+nombre(amigoSeleccionado)+" (@"+amigoSeleccionado+")";
+        boton.style.display="block";
+    }else{
+        titulo.textContent="Selecciona un amigo para conversar";
+        boton.style.display="none";
+    }
+}
+
+function seleccionarAmigo(usuario){
+    if(!obtenerAmigos().includes(usuario)){
+        alert("Solo puedes conversar con tus amigos.");
+        return;
+    }
+
+    amigoSeleccionado=usuario;
+
+    actualizarCabecera();
+
+    document.getElementById("textoMensaje").disabled=false;
+    document.getElementById("enviar").disabled=false;
+document.getElementById("botonEmojis").disabled=false;
+    marcarNotificacionesLeidas(usuario);
+    mostrarAmigos();
+    mostrarMensajes();
+    mostrarNotificaciones();
+
+    document.getElementById("textoMensaje").focus();
+}
+
+function migrarMensajes(mensajes){
+    let cambio=false;
+
+    mensajes.forEach(m=>{
+        if(!m.id){
+            m.id=Date.now()+"_"+Math.random().toString(16).slice(2);
+            cambio=true;
+        }
+
+        if(!Array.isArray(m.borradoPara)){
+            m.borradoPara=[];
+            cambio=true;
+        }
+
+        if(typeof m.editado!=="boolean"){
+            m.editado=false;
+            cambio=true;
+        }
+    });
+
+    return cambio;
+}
+
+function mostrarMensajes(){
+    const zona=document.getElementById("mensajes");
+    zona.replaceChildren();
+
+    if(!amigoSeleccionado)return;
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+
+    if(!Array.isArray(datos[clave])){
+        datos[clave]=[];
+    }
+
+    if(migrarMensajes(datos[clave])){
+        guardar(CLAVE_MENSAJES,datos);
+    }
+
+    if(conversacionEstaOculta(clave)){
+        const p=document.createElement("p");
+        p.className="vacio";
+        p.textContent="Esta conversación fue eliminada de tu vista. Envía un mensaje para comenzar de nuevo.";
+        zona.appendChild(p);
+        zona.scrollTop=zona.scrollHeight;
+        return;
+    }
+
+    const mensajes=datos[clave].filter(m=>{
+        return !m.borradoPara.includes(actual);
+    });
+
+    if(mensajes.length===0){
+        const p=document.createElement("p");
+        p.className="vacio";
+        p.textContent="Todavía no hay mensajes. ¡Saluda a tu amigo!";
+        zona.appendChild(p);
+        return;
+    }
+
+    mensajes.forEach(m=>{
+        const burbuja=document.createElement("div");
+        burbuja.className="burbuja "+(m.de===actual?"mio":"otro");
+
+        const texto=document.createElement("div");
+
+        if(m.eliminadoTodos){
+            texto.className="mensaje-eliminado";
+            texto.textContent="🚫 Este mensaje fue eliminado.";
+        }else{
+            texto.textContent=m.texto;
+        }
+
+        const hora=document.createElement("span");
+        hora.className="hora";
+        hora.textContent=m.fecha||"";
+
+        burbuja.append(texto,hora);
+
+        if(m.editado && !m.eliminadoTodos){
+            const etiqueta=document.createElement("div");
+            etiqueta.className="etiqueta-editado";
+            etiqueta.textContent="Editado";
+            burbuja.appendChild(etiqueta);
+        }
+
+        if(!m.eliminadoTodos){
+            const acciones=document.createElement("div");
+            acciones.className="acciones-mensaje";
+
+            if(m.de===actual){
+                const editar=document.createElement("button");
+                editar.textContent="✏️ Editar";
+                editar.addEventListener("click",()=>editarMensaje(m.id));
+                acciones.appendChild(editar);
+
+                const eliminarTodos=document.createElement("button");
+                eliminarTodos.textContent="🚫 Eliminar para todos";
+                eliminarTodos.addEventListener("click",()=>eliminarParaTodos(m.id));
+                acciones.appendChild(eliminarTodos);
+            }
+
+            const eliminarMi=document.createElement("button");
+            eliminarMi.textContent="🗑️ Eliminar para mí";
+            eliminarMi.addEventListener("click",()=>eliminarParaMi(m.id));
+            acciones.appendChild(eliminarMi);
+
+            burbuja.appendChild(acciones);
+        }
+
+        zona.appendChild(burbuja);
+    });
+
+    zona.scrollTop=zona.scrollHeight;
+}
+
+function buscarMensaje(id){
+    if(!amigoSeleccionado)return null;
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+    const mensajes=datos[clave]||[];
+
+    return mensajes.find(m=>m.id===id)||null;
+}
+
+function editarMensaje(id){
+    const mensaje=buscarMensaje(id);
+
+    if(!mensaje || mensaje.de!==actual || mensaje.eliminadoTodos){
+        alert("No puedes editar este mensaje.");
+        return;
+    }
+
+    const nuevoTexto=prompt("Edita tu mensaje:",mensaje.texto);
+
+    if(nuevoTexto===null)return;
+
+    const texto=nuevoTexto.trim();
+
+    if(!texto){
+        alert("El mensaje no puede quedar vacío.");
+        return;
+    }
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+    const indice=datos[clave].findIndex(m=>m.id===id);
+
+    if(indice===-1)return;
+
+    datos[clave][indice].texto=texto;
+    datos[clave][indice].editado=true;
+
+    guardar(CLAVE_MENSAJES,datos);
+    mostrarMensajes();
+}
+
+function eliminarParaMi(id){
+    const mensaje=buscarMensaje(id);
+
+    if(!mensaje)return;
+
+    if(!confirm("¿Quieres eliminar este mensaje solo para ti?")){
+        return;
+    }
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+    const indice=datos[clave].findIndex(m=>m.id===id);
+
+    if(indice===-1)return;
+
+    if(!Array.isArray(datos[clave][indice].borradoPara)){
+        datos[clave][indice].borradoPara=[];
+    }
+
+    if(!datos[clave][indice].borradoPara.includes(actual)){
+        datos[clave][indice].borradoPara.push(actual);
+    }
+
+    guardar(CLAVE_MENSAJES,datos);
+    mostrarMensajes();
+}
+
+function eliminarParaTodos(id){
+    const mensaje=buscarMensaje(id);
+
+    if(!mensaje || mensaje.de!==actual){
+        alert("Solo puedes eliminar para todos tus propios mensajes.");
+        return;
+    }
+
+    if(!confirm("¿Eliminar este mensaje para todos los participantes?")){
+        return;
+    }
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+    const indice=datos[clave].findIndex(m=>m.id===id);
+
+    if(indice===-1)return;
+
+    datos[clave][indice].eliminadoTodos=true;
+    datos[clave][indice].texto="";
+    datos[clave][indice].editado=false;
+
+    guardar(CLAVE_MENSAJES,datos);
+    mostrarMensajes();
+}
+
+function eliminarConversacion(){
+    if(!amigoSeleccionado)return;
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+
+    if(!confirm("¿Quieres eliminar toda esta conversación de tu vista?")){
+        return;
+    }
+
+    const ocultas=conversacionesOcultas();
+
+    if(!Array.isArray(ocultas[actual])){
+        ocultas[actual]=[];
+    }
+
+    if(!ocultas[actual].includes(clave)){
+        ocultas[actual].push(clave);
+    }
+
+    guardar(CLAVE_CONVERSACIONES_OCULTAS,ocultas);
+
+    mostrarMensajes();
+
+    alert("Conversación eliminada de tu vista.");
+}
+
+function enviarMensaje(){
+    if(!amigoSeleccionado)return;
+
+    const entrada=document.getElementById("textoMensaje");
+    const texto=entrada.value.trim();
+
+    if(!texto)return;
+
+    const clave=claveConversacion(actual,amigoSeleccionado);
+    const datos=todosLosMensajes();
+
+    if(!Array.isArray(datos[clave])){
+        datos[clave]=[];
+    }
+
+    mostrarConversacionDeNuevo(clave);
+
+    const mensaje={
+        id:Date.now()+"_"+Math.random().toString(16).slice(2),
+        de:actual,
+        para:amigoSeleccionado,
+        texto:texto,
+        fecha:new Date().toLocaleString("es-PE"),
+        borradoPara:[],
+        editado:false,
+        eliminadoTodos:false
+    };
+
+    try{
+        datos[clave].push(mensaje);
+
+        guardar(CLAVE_MENSAJES,datos);
+
+        notificarMensaje(amigoSeleccionado,actual,texto);
+
+        entrada.value="";
+        mostrarMensajes();
+        mostrarNotificaciones();
+
+    }catch(e){
+        alert("No se pudo guardar el mensaje o su notificación. Revisa el espacio disponible.");
+    }
+}
+
+function marcarNotificacionesLeidas(emisor){
+    const datos=obtenerNotificaciones();
+    let cambio=false;
+
+    datos.forEach(n=>{
+        if(n.para===actual && n.de===emisor && n.tipo==="mensaje" && !n.leida){
+            n.leida=true;
+            cambio=true;
+        }
+    });
+
+    if(cambio){
+        guardarNotificaciones(datos);
+    }
+}
+
+function mostrarNotificaciones(){
+    const zona=document.getElementById("listaNotificaciones");
+    zona.replaceChildren();
+
+    const todas=obtenerNotificaciones()
+        .filter(n=>n.para===actual && n.tipo==="mensaje")
+        .sort((a,b)=>String(b.id).localeCompare(String(a.id)));
+
+    const pendientes=todas.filter(n=>!n.leida).length;
+    const contador=document.getElementById("contadorNotificaciones");
+
+    contador.textContent=pendientes;
+    contador.style.display=pendientes?"inline-block":"none";
+
+    if(todas.length===0){
+        const p=document.createElement("div");
+        p.className="sin-notificaciones";
+        p.textContent="Todavía no tienes notificaciones.";
+        zona.appendChild(p);
+        return;
+    }
+
+    todas.forEach(n=>{
+        const item=document.createElement("div");
+        item.className="notificacion"+(!n.leida?" no-leida":"");
+
+        const texto=document.createElement("div");
+        texto.textContent=nombre(n.de)+" te envió un mensaje: "+n.texto;
+
+        const fecha=document.createElement("small");
+        fecha.textContent=n.fecha;
+
+        item.append(texto,fecha);
+
+        item.addEventListener("click",()=>{
+            document.getElementById("panelNotificaciones").classList.remove("abierto");
+
+            if(obtenerAmigos().includes(n.de)){
+                seleccionarAmigo(n.de);
+            }else{
+                alert("Este usuario ya no está en tu lista de amigos.");
+            }
+        });
+
+        zona.appendChild(item);
+    });
+}
+
+document.getElementById("botonCampana").addEventListener("click",()=>{
+    document.getElementById("panelNotificaciones").classList.toggle("abierto");
+    mostrarNotificaciones();
+});
+
+document.getElementById("enviar").addEventListener("click",enviarMensaje);
+
+document.getElementById("textoMensaje").addEventListener("keydown",e=>{
+    if(e.key==="Enter"){
+        enviarMensaje();
+    }
+});
+
+document.getElementById("eliminarConversacion").addEventListener("click",eliminarConversacion);
+
+window.addEventListener("storage",e=>{
+    if(e.key===CLAVE_NOTIFICACIONES || e.key===CLAVE_MENSAJES){
+        mostrarNotificaciones();
+
+        if(amigoSeleccionado){
+            mostrarMensajes();
+        }
+    }
+});
+
+mostrarAmigos();
+mostrarNotificaciones();
+
+// SISTEMA DE EMOJIS
+const botonEmojis = document.getElementById("botonEmojis");
+const panelEmojis = document.getElementById("panelEmojis");
+const cajaMensaje = document.getElementById("textoMensaje");
+
+botonEmojis.addEventListener("click", () => {
+    panelEmojis.classList.toggle("abierto");
+});
+
+document.querySelectorAll(".panel-emojis .emoji").forEach(boton => {
+    boton.addEventListener("click", () => {
+        const emoji = boton.textContent;
+        const inicio = cajaMensaje.selectionStart;
+        const fin = cajaMensaje.selectionEnd;
+        const texto = cajaMensaje.value;
+
+        cajaMensaje.value =
+            texto.slice(0, inicio) +
+            emoji +
+            texto.slice(fin);
+
+        const nuevaPosicion = inicio + emoji.length;
+
+        cajaMensaje.focus();
+        cajaMensaje.setSelectionRange(nuevaPosicion, nuevaPosicion);
+
+        panelEmojis.classList.remove("abierto");
+    });
+});
+
+// Abrir automáticamente la conversación solicitada
+const parametros=new URLSearchParams(window.location.search);
+const usuarioDestino=parametros.get("usuario");
+
+if(usuarioDestino){
+    if(obtenerAmigos().includes(usuarioDestino)){
+        seleccionarAmigo(usuarioDestino);
+    }else{
+        alert("Solo puedes enviar mensajes a tus amigos.");
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear cuenta | SOCIAL WORLD</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #eaf2ff, #f7f9fc);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 480px;
+            background: white;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 8px 35px rgba(30, 70, 130, 0.12);
+        }
+
+        .logo {
+            text-align: center;
+            color: #1769e0;
+            font-size: 30px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .subtitulo {
+            text-align: center;
+            color: #687386;
+            margin-bottom: 28px;
+        }
+
+        h2 {
+            color: #202b3c;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+
+        .campo {
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #344054;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d5dce7;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #1769e0;
+            box-shadow: 0 0 0 3px rgba(23, 105, 224, 0.10);
+        }
+
+        .terminos {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            color: #596579;
+            font-size: 13px;
+            margin: 20px 0;
+        }
+
+        .terminos input {
+            width: auto;
+            margin-top: 2px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            background: #1769e0;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1054bd;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .mensaje {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 17px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .error {
+            display: block;
+            background: #fff0f0;
+            color: #b42318;
+        }
+
+        .exito {
+            display: block;
+            background: #e9f8ef;
+            color: #16713b;
+        }
+
+        .inferior {
+            text-align: center;
+            margin-top: 22px;
+            color: #687386;
+            font-size: 14px;
+        }
+
+        .inferior a {
+            color: #1769e0;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .aviso {
+            margin-top: 18px;
+            color: #16713b;
+            background: #e9f8ef;
+            padding: 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="contenedor">
+
+    <div class="logo">SOCIAL WORLD</div>
+    <p class="subtitulo">Conecta con el mundo</p>
+
+    <h2>Crear una cuenta</h2>
+
+    <div id="mensaje" class="mensaje"></div>
+
+    <form id="formularioRegistro">
+
+        <div class="campo">
+            <label for="nombre">Nombre completo</label>
+            <input type="text" id="nombre" maxlength="80"
+                   placeholder="Escribe tu nombre" required>
+        </div>
+
+        <div class="campo">
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo"
+                   placeholder="ejemplo@correo.com" required>
+        </div>
+
+        <div class="campo">
+            <label for="usuario">Nombre de usuario</label>
+            <input type="text" id="usuario" minlength="3"
+                   maxlength="20" placeholder="Ejemplo: david123"
+                   pattern="[A-Za-z0-9_]+"
+                   title="Usa letras, números o guion bajo."
+                   required>
+        </div>
+
+        <div class="campo">
+            <label for="password">Contraseña</label>
+            <input type="password" id="password"
+                   minlength="8" placeholder="Mínimo 8 caracteres"
+                   required>
+        </div>
+
+        <div class="campo">
+            <label for="confirmar">Confirmar contraseña</label>
+            <input type="password" id="confirmar"
+                   placeholder="Repite tu contraseña" required>
+        </div>
+
+        <div class="terminos">
+            <input type="checkbox" id="aceptar" required>
+            <label for="aceptar">
+                Acepto las condiciones de uso y la política de privacidad.
+            </label>
+        </div>
+
+        <button type="submit" id="botonRegistro">
+            Crear mi cuenta
+        </button>
+
+    </form>
+
+    <div class="inferior">
+        ¿Ya tienes una cuenta?
+        <a href="login.html">Iniciar sesión</a>
+    </div>
+
+    <div class="aviso">
+        Tu cuenta se registrará en SOCIAL WORLD mediante Supabase.
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+    const clienteSupabase = supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+    );
+
+    const formulario = document.getElementById("formularioRegistro");
+    const mensaje = document.getElementById("mensaje");
+    const boton = document.getElementById("botonRegistro");
+
+    formulario.addEventListener("submit", async function(evento) {
+        evento.preventDefault();
+
+        const nombre = document.getElementById("nombre").value.trim();
+        const correo = document.getElementById("correo").value.trim().toLowerCase();
+        const usuario = document.getElementById("usuario").value.trim();
+        const password = document.getElementById("password").value;
+        const confirmar = document.getElementById("confirmar").value;
+
+        mensaje.className = "mensaje";
+        mensaje.textContent = "";
+
+        if (nombre.length < 2) {
+            mostrarMensaje("Escribe tu nombre completo.", "error");
+            return;
+        }
+
+        if (password.length < 8) {
+            mostrarMensaje("La contraseña debe tener al menos 8 caracteres.", "error");
+            return;
+        }
+
+        if (password !== confirmar) {
+            mostrarMensaje("Las contraseñas no coinciden.", "error");
+            return;
+        }
+
+        boton.disabled = true;
+        boton.textContent = "Creando cuenta...";
+
+        try {
+            const { data, error } =
+                await clienteSupabase.auth.signUp({
+                    email: correo,
+                    password: password,
+                    options: {
+                        data: {
+                            nombre: nombre,
+                            usuarios: usuario
+                        }
+                    }
+                });
+
+            if (error) {
+                throw error;
+            }
+
+            formulario.reset();
+
+            mostrarMensaje(
+                "¡Tu cuenta fue registrada! Revisa tu correo electrónico para confirmar la cuenta antes de iniciar sesión.",
+                "exito"
+            );
+
+        } catch (error) {
+            console.error("Error de registro:", error);
+
+            mostrarMensaje(
+                error.message || "No se pudo crear la cuenta. Inténtalo nuevamente.",
+                "error"
+            );
+
+        } finally {
+            boton.disabled = false;
+            boton.textContent = "Crear mi cuenta";
+        }
+    });
+
+    function mostrarMensaje(texto, tipo) {
+        mensaje.textContent = texto;
+        mensaje.className = "mensaje " + tipo;
+    }
+</script>
+
+</body>
+</html>

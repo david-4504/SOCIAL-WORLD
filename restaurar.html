@@ -1,0 +1,118 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Restaurar SOCIAL WORLD</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #DDF5FF;
+    color: #173B50;
+    text-align: center;
+    padding: 30px;
+}
+.contenedor {
+    max-width: 600px;
+    margin: 40px auto;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    border: 2px solid #80CFF0;
+}
+button {
+    background: #168BC2;
+    color: white;
+    border: 0;
+    padding: 13px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+}
+input { margin: 20px; }
+#resultado { margin-top: 20px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="contenedor">
+    <h1>🌎 SOCIAL WORLD</h1>
+    <h2>Restaurar datos de demostración</h2>
+    <p>Selecciona el archivo SOCIAL_WORLD_DATOS.json.</p>
+
+    <input type="file" id="archivo" accept=".json,application/json">
+    <br>
+    <button onclick="restaurar()">RESTAURAR DATOS</button>
+    <p id="resultado"></p>
+</div>
+
+<script>
+function restaurar() {
+    const archivo = document.getElementById("archivo").files[0];
+    const resultado = document.getElementById("resultado");
+
+    if (!archivo) {
+        resultado.textContent = "Primero selecciona el archivo JSON.";
+        return;
+    }
+
+    const lector = new FileReader();
+
+    lector.onload = function(evento) {
+        try {
+            const datos = JSON.parse(evento.target.result);
+
+            if (!datos.localStorage || typeof datos.localStorage !== "object") {
+                throw new Error("El archivo no contiene los datos esperados.");
+            }
+
+            const claves = Object.keys(datos.localStorage)
+                .filter(clave => clave.startsWith("social_world_"));
+
+            if (claves.length === 0) {
+                throw new Error("No se encontraron datos de SOCIAL WORLD.");
+            }
+
+            if (!confirm("Se restaurarán " + claves.length +
+                " elementos de SOCIAL WORLD en este navegador. ¿Continuar?")) {
+                resultado.textContent = "Restauración cancelada.";
+                return;
+            }
+
+            claves.forEach(clave => {
+                localStorage.setItem(clave, datos.localStorage[clave]);
+            });
+
+            if (datos.sessionStorage &&
+                typeof datos.sessionStorage === "object") {
+                Object.keys(datos.sessionStorage)
+                    .filter(clave => clave.startsWith("social_world_"))
+                    .forEach(clave => {
+                        sessionStorage.setItem(
+                            clave,
+                            datos.sessionStorage[clave]
+                        );
+                    });
+            }
+
+            resultado.textContent =
+                "¡Datos restaurados correctamente! Abriendo SOCIAL WORLD...";
+
+            setTimeout(function() {
+                window.location.href = "index.html";
+            }, 2000);
+
+        } catch (error) {
+            resultado.textContent = "Error: " + error.message;
+        }
+    };
+
+    lector.onerror = function() {
+        resultado.textContent = "No se pudo leer el archivo.";
+    };
+
+    lector.readAsText(archivo);
+}
+</script>
+</body>
+</html>

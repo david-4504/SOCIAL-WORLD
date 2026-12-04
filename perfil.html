@@ -1,0 +1,712 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Perfil | SOCIAL WORLD</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f2f5;color:#1c1e21}
+header{background:white;padding:16px 7%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px #00000012;position:sticky;top:0;z-index:5}
+.logo{color:#1877f2;font-size:25px;font-weight:bold}
+header a{color:#1877f2;text-decoration:none;font-weight:bold;margin-left:18px}
+main{max-width:850px;margin:30px auto;padding:0 15px}
+.tarjeta{background:white;border-radius:14px;padding:25px;margin-bottom:20px;box-shadow:0 2px 8px #0000000d}
+.cabecera-perfil{text-align:center}
+.foto{width:135px;height:135px;border-radius:50%;background:#dbeafe;border:4px solid #1877f2;display:flex;align-items:center;justify-content:center;margin:0 auto 15px;overflow:hidden;font-size:65px}
+.foto img{width:100%;height:100%;object-fit:cover}
+h1{font-size:27px;margin-bottom:7px}
+.usuario{color:#65676b;margin-bottom:12px}
+.descripcion{margin:12px 0;line-height:1.5}
+.estadisticas{display:flex;justify-content:center;gap:30px;flex-wrap:wrap;border-top:1px solid #eee;padding-top:20px;margin-top:20px}
+.estadistica{cursor:pointer}
+.estadistica strong{display:block;font-size:21px;color:#1877f2}
+.estadistica span{color:#65676b;font-size:13px}
+button,.boton{border:none;border-radius:8px;padding:11px 17px;cursor:pointer;font-weight:bold;text-decoration:none;display:inline-block;font-size:14px}
+.azul{background:#1877f2;color:white}
+.gris{background:#e4e6eb;color:#222}
+.rojo{background:#ffe5e5;color:#c62828}
+.acciones{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+h2{font-size:20px;margin-bottom:18px}
+label{display:block;font-weight:bold;margin:13px 0 7px}
+input,textarea{width:100%;padding:12px;border:1px solid #ccd0d5;border-radius:8px;font-size:15px;font-family:Arial,sans-serif}
+textarea{min-height:90px;resize:vertical}
+.publicacion{border-top:1px solid #eee;padding:17px 0}
+.publicacion p{line-height:1.5;margin:12px 0;white-space:pre-wrap}
+.fecha{color:#777;font-size:12px}
+.vacio{text-align:center;color:#777;padding:25px 5px}
+#mensaje{margin-top:12px;color:#16803c;font-weight:bold}
+#listaPersonas{margin-top:15px}
+.persona{padding:12px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.persona strong{overflow-wrap:anywhere}
+.persona small{color:#777}
+.persona a{color:#1877f2;text-decoration:none}
+.persona a:hover{text-decoration:underline}
+#correo{margin-top:10px;color:#65676b}
+@media(max-width:600px){
+header{padding:14px}
+.logo{font-size:20px}
+header a{margin-left:8px;font-size:13px}
+.tarjeta{padding:18px}
+.estadisticas{gap:18px}
+.persona{flex-wrap:wrap}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">SOCIAL WORLD</div>
+<nav>
+<a href="index.html">Inicio</a>
+<a href="amigos.html">Amigos</a>
+<a href="#" id="salir">Salir</a>
+</nav>
+</header>
+
+<main>
+
+<section class="tarjeta cabecera-perfil">
+<div class="foto" id="foto">👤</div>
+<h1 id="nombre">Usuario</h1>
+<div class="usuario" id="usuario">@usuario</div>
+<p class="descripcion" id="descripcion">¡Hola! Estoy en SOCIAL WORLD.</p>
+<p id="correo"></p>
+<p style="margin-top:12px;color:#777;">🌎 Miembro de SOCIAL WORLD</p>
+
+<div class="estadisticas">
+<div class="estadistica">
+<strong id="amigos">0</strong>
+<span>Amigos</span>
+</div>
+<div class="estadistica">
+<strong id="totalPublicaciones">0</strong>
+<span>Publicaciones</span>
+</div>
+<div class="estadistica" id="abrirSeguidores">
+<strong id="seguidores">0</strong>
+<span>Seguidores</span>
+</div>
+<div class="estadistica" id="abrirSiguiendo">
+<strong id="siguiendo">0</strong>
+<span>Siguiendo</span>
+</div>
+</div>
+
+<div class="acciones" id="accionesPerfil">
+<button class="azul" id="botonEditar">Editar perfil</button>
+<button class="azul" id="botonSeguir" hidden>Seguir</button>
+<button class="gris" id="botonAmigo" hidden>Agregar amigo</button>
+<button class="azul" id="botonMensaje" hidden>💬 Enviar mensaje</button>
+</div>
+</section>
+
+<section class="tarjeta" id="panelPersonas" hidden>
+<h2 id="tituloPersonas">Personas</h2>
+<div id="listaPersonas"></div>
+</section>
+
+<section class="tarjeta" id="editor" hidden>
+<h2>Editar mi perfil</h2>
+<label for="nuevoNombre">Nombre</label>
+<input id="nuevoNombre" maxlength="60">
+
+<label for="nuevaDescripcion">Descripción personal</label>
+<textarea id="nuevaDescripcion" maxlength="300"></textarea>
+
+<label for="nuevaFoto">Foto de perfil</label>
+<input type="file" id="nuevaFoto" accept="image/png,image/jpeg,image/webp">
+
+<div class="acciones">
+<button class="azul" id="guardarPerfil">Guardar cambios</button>
+<button class="gris" id="cancelarEdicion">Cancelar</button>
+</div>
+<p id="mensaje"></p>
+</section>
+
+<section class="tarjeta" id="crearPublicacion">
+<h2>Crear publicación</h2>
+<label for="textoPublicacion">¿Qué quieres compartir con el mundo?</label>
+<textarea id="textoPublicacion" maxlength="2000" placeholder="Escribe algo..."></textarea>
+<div class="acciones">
+<button class="azul" id="publicar">Publicar</button>
+</div>
+</section>
+
+<section class="tarjeta">
+<h2 id="tituloPublicaciones">Mis publicaciones</h2>
+<div id="listaPublicaciones">
+<div class="vacio">Cargando publicaciones...</div>
+</div>
+</section>
+
+</main>
+
+<footer style="text-align:center;color:#777;padding:25px;">
+SOCIAL WORLD © 2026 - Conectando al mundo
+</footer>
+
+<script>
+const sesion = sessionStorage.getItem("social_world_usuario");
+
+if (!sesion) {
+    alert("Debes iniciar sesión primero.");
+    window.location.href = "login.html";
+    throw new Error("Sesión no iniciada");
+}
+
+const usuarioActual = JSON.parse(sesion);
+
+const parametros = new URLSearchParams(window.location.search);
+const usuarioSolicitado = parametros.get("usuario");
+
+const identificador = usuarioSolicitado || usuarioActual.usuario;
+const esMiPerfil = identificador === usuarioActual.usuario;
+
+const clavePerfil = "social_world_perfiles";
+const clavePublicaciones = "social_world_publicaciones";
+const claveSeguidores = "social_world_seguidores";
+const claveAmistades = "social_world_amistades";
+const claveCuentas = "social_world_cuentas";
+
+let perfiles = JSON.parse(localStorage.getItem(clavePerfil) || "{}");
+let publicaciones = JSON.parse(localStorage.getItem(clavePublicaciones) || "{}");
+
+const cuentas = JSON.parse(localStorage.getItem(claveCuentas) || "[]");
+
+const cuentaVisitada = cuentas.find(cuenta =>
+    (cuenta.usuario || cuenta.username) === identificador
+);
+
+if (!cuentaVisitada) {
+    document.querySelector("main").innerHTML =
+        '<section class="tarjeta vacio"><h2>Perfil no encontrado</h2><p>Esta cuenta no existe en SOCIAL WORLD.</p><br><a href="index.html">Volver al inicio</a></section>';
+    throw new Error("Cuenta no encontrada");
+}
+
+let perfil = perfiles[identificador] || {
+    nombre: cuentaVisitada.nombre || identificador,
+    descripcion: "¡Hola! Estoy en SOCIAL WORLD.",
+    foto: ""
+};
+
+function obtenerSeguidores() {
+    try {
+        const datos = JSON.parse(localStorage.getItem(claveSeguidores));
+        return Array.isArray(datos) ? datos : [];
+    } catch(error) {
+        return [];
+    }
+}
+
+function obtenerAmistades() {
+    try {
+        return JSON.parse(localStorage.getItem(claveAmistades)) || {
+            solicitudes: [],
+            amigos: []
+        };
+    } catch(error) {
+        return {solicitudes: [], amigos: []};
+    }
+}
+
+function guardarDatos() {
+    if (!esMiPerfil) return;
+
+    perfiles[identificador] = perfil;
+    localStorage.setItem(clavePerfil, JSON.stringify(perfiles));
+}
+
+function contarSeguidores(usuario) {
+    return obtenerSeguidores().filter(item =>
+        item.para === usuario
+    ).length;
+}
+
+function contarSiguiendo(usuario) {
+    return obtenerSeguidores().filter(item =>
+        item.de === usuario
+    ).length;
+}
+
+function contarAmigos(usuario) {
+    const datos = obtenerAmistades();
+
+    return datos.amigos.filter(amigo =>
+        amigo.usuario1 === usuario ||
+        amigo.usuario2 === usuario
+    ).length;
+}
+
+function actualizarEstadisticas() {
+    document.getElementById("seguidores").textContent =
+        contarSeguidores(identificador);
+
+    document.getElementById("siguiendo").textContent =
+        contarSiguiendo(identificador);
+
+    document.getElementById("amigos").textContent =
+        contarAmigos(identificador);
+}
+
+function mostrarPerfil() {
+    document.getElementById("nombre").textContent = perfil.nombre;
+    document.getElementById("usuario").textContent = "@" + identificador;
+    document.getElementById("descripcion").textContent = perfil.descripcion;
+
+    const correo = document.getElementById("correo");
+
+    if (esMiPerfil) {
+        correo.textContent = "✉️ " + usuarioActual.correo;
+    } else {
+        correo.textContent = "";
+    }
+
+    const foto = document.getElementById("foto");
+    foto.replaceChildren();
+
+    if (perfil.foto) {
+        const imagen = document.createElement("img");
+        imagen.src = perfil.foto;
+        imagen.alt = "Foto de perfil";
+        foto.appendChild(imagen);
+    } else {
+        foto.textContent = "👤";
+    }
+
+    if (esMiPerfil) {
+        document.getElementById("nuevoNombre").value = perfil.nombre;
+        document.getElementById("nuevaDescripcion").value = perfil.descripcion;
+    }
+
+    actualizarEstadisticas();
+}
+
+function mostrarListaPersonas(tipo) {
+    const panel = document.getElementById("panelPersonas");
+    const lista = document.getElementById("listaPersonas");
+    const titulo = document.getElementById("tituloPersonas");
+
+    panel.hidden = false;
+    lista.replaceChildren();
+
+    const datos = obtenerSeguidores();
+    let personas = [];
+
+    if (tipo === "seguidores") {
+        titulo.textContent = "Personas que siguen a @" + identificador;
+
+        personas = datos
+            .filter(item => item.para === identificador)
+            .map(item => item.de);
+    } else {
+        titulo.textContent = "Personas que sigue @" + identificador;
+
+        personas = datos
+            .filter(item => item.de === identificador)
+            .map(item => item.para);
+    }
+
+    if (personas.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.className = "vacio";
+        vacio.textContent = tipo === "seguidores"
+            ? "Todavía no tiene seguidores."
+            : "Todavía no sigue a nadie.";
+
+        lista.appendChild(vacio);
+        return;
+    }
+
+    personas.forEach(usuario => {
+        const persona = document.createElement("div");
+        persona.className = "persona";
+
+        const informacion = document.createElement("div");
+
+        const enlace = document.createElement("a");
+        enlace.href = "perfil.html?usuario=" + encodeURIComponent(usuario);
+
+        const nombre = document.createElement("strong");
+        nombre.textContent = usuario;
+
+        enlace.appendChild(nombre);
+
+        const cuenta = document.createElement("small");
+        cuenta.textContent = "@" + usuario;
+
+        informacion.append(enlace, document.createElement("br"), cuenta);
+        persona.appendChild(informacion);
+        lista.appendChild(persona);
+    });
+}
+
+document.getElementById("abrirSeguidores").addEventListener("click", () => {
+    mostrarListaPersonas("seguidores");
+});
+
+document.getElementById("abrirSiguiendo").addEventListener("click", () => {
+    mostrarListaPersonas("siguiendo");
+});
+
+if (!esMiPerfil) {
+    document.getElementById("botonEditar").hidden = true;
+    document.getElementById("botonSeguir").hidden = false;
+    document.getElementById("botonAmigo").hidden = false;
+    document.getElementById("botonMensaje").hidden = false;
+
+    document.getElementById("botonMensaje").addEventListener("click", () => {
+        window.location.href = "mensajes.html?usuario=" +
+            encodeURIComponent(identificador);
+    });
+
+    document.getElementById("crearPublicacion").hidden = true;
+
+    document.getElementById("tituloPublicaciones").textContent =
+        "Publicaciones de @" + identificador;
+} else {
+    document.getElementById("botonEditar").addEventListener("click", () => {
+        document.getElementById("editor").hidden = false;
+        document.getElementById("mensaje").textContent = "";
+    });
+
+    document.getElementById("cancelarEdicion").addEventListener("click", () => {
+        document.getElementById("editor").hidden = true;
+        document.getElementById("nuevaFoto").value = "";
+        mostrarPerfil();
+    });
+
+    document.getElementById("guardarPerfil").addEventListener("click", async () => {
+        const nombre = document.getElementById("nuevoNombre").value.trim();
+        const descripcion = document.getElementById("nuevaDescripcion").value.trim();
+        const archivo = document.getElementById("nuevaFoto").files[0];
+
+        if (!nombre) {
+            document.getElementById("mensaje").textContent = "Escribe tu nombre.";
+            return;
+        }
+
+        if (archivo) {
+            if (!archivo.type.startsWith("image/")) {
+                document.getElementById("mensaje").textContent = "Selecciona una imagen.";
+                return;
+            }
+
+            if (archivo.size > 2 * 1024 * 1024) {
+                document.getElementById("mensaje").textContent =
+                    "La imagen debe pesar menos de 2 MB.";
+                return;
+            }
+
+            try {
+                perfil.foto = await new Promise((resolve, reject) => {
+                    const lector = new FileReader();
+                    lector.onload = () => resolve(lector.result);
+                    lector.onerror = reject;
+                    lector.readAsDataURL(archivo);
+                });
+            } catch(error) {
+                document.getElementById("mensaje").textContent =
+                    "No se pudo cargar la foto.";
+                return;
+            }
+        }
+
+        perfil.nombre = nombre;
+        perfil.descripcion = descripcion || "¡Hola! Estoy en SOCIAL WORLD.";
+
+        guardarDatos();
+        mostrarPerfil();
+
+        document.getElementById("editor").hidden = true;
+        document.getElementById("nuevaFoto").value = "";
+    });
+
+    document.getElementById("publicar").addEventListener("click", () => {
+        const campo = document.getElementById("textoPublicacion");
+        const texto = campo.value.trim();
+
+        if (!texto) {
+            alert("Escribe algo antes de publicar.");
+            return;
+        }
+
+        if (!publicaciones[identificador]) {
+            publicaciones[identificador] = [];
+        }
+
+        publicaciones[identificador].unshift({
+            id: Date.now(),
+            texto: texto,
+            fecha: new Date().toLocaleString("es-PE")
+        });
+
+        localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
+
+        campo.value = "";
+        mostrarPublicaciones();
+    });
+}
+
+// =====================================
+// BOTONES DE SEGUIR Y AGREGAR AMIGO
+// =====================================
+
+const botonSeguir = document.getElementById("botonSeguir");
+const botonAmigo = document.getElementById("botonAmigo");
+
+function guardarSeguidores(datos) {
+    localStorage.setItem(claveSeguidores, JSON.stringify(datos));
+}
+
+function guardarAmistades(datos) {
+    localStorage.setItem(claveAmistades, JSON.stringify(datos));
+}
+
+function actualizarBotonesRelacion() {
+    if (esMiPerfil) return;
+
+    const seguidores = obtenerSeguidores();
+
+    const siguiendo = seguidores.some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === identificador
+    );
+
+    botonSeguir.textContent = siguiendo ? "Dejar de seguir" : "Seguir";
+
+    const amistades = obtenerAmistades();
+    const amigos = amistades.amigos || [];
+    const solicitudes = amistades.solicitudes || [];
+
+    const sonAmigos = amigos.some(item =>
+        (item.usuario1 === usuarioActual.usuario && item.usuario2 === identificador) ||
+        (item.usuario2 === usuarioActual.usuario && item.usuario1 === identificador)
+    );
+
+    const solicitudEnviada = solicitudes.some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === identificador &&
+        item.estado === "pendiente"
+    );
+
+    const solicitudRecibida = solicitudes.some(item =>
+        item.de === identificador &&
+        item.para === usuarioActual.usuario &&
+        item.estado === "pendiente"
+    );
+
+    if (sonAmigos) {
+        botonAmigo.textContent = "Ya son amigos";
+        botonAmigo.disabled = true;
+    } else if (solicitudEnviada) {
+        botonAmigo.textContent = "Solicitud enviada";
+        botonAmigo.disabled = true;
+    } else if (solicitudRecibida) {
+        botonAmigo.textContent = "Ver solicitud";
+        botonAmigo.disabled = false;
+    } else {
+        botonAmigo.textContent = "Agregar amigo";
+        botonAmigo.disabled = false;
+    }
+}
+
+// SEGUIR Y DEJAR DE SEGUIR
+botonSeguir.addEventListener("click", () => {
+    if (esMiPerfil) return;
+
+    let datos = obtenerSeguidores();
+
+    const siguiendo = datos.some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === identificador
+    );
+
+    if (siguiendo) {
+        datos = datos.filter(item =>
+            !(item.de === usuarioActual.usuario &&
+              item.para === identificador)
+        );
+    } else {
+        datos.push({
+            de: usuarioActual.usuario,
+            para: identificador,
+            fecha: new Date().toLocaleString("es-PE")
+        });
+    }
+
+    guardarSeguidores(datos);
+    actualizarEstadisticas();
+    actualizarBotonesRelacion();
+});
+
+// AGREGAR AMIGO
+botonAmigo.addEventListener("click", () => {
+    if (esMiPerfil) return;
+
+    const amistades = obtenerAmistades();
+
+    amistades.amigos = amistades.amigos || [];
+    amistades.solicitudes = amistades.solicitudes || [];
+
+    const sonAmigos = amistades.amigos.some(item =>
+        (item.usuario1 === usuarioActual.usuario && item.usuario2 === identificador) ||
+        (item.usuario2 === usuarioActual.usuario && item.usuario1 === identificador)
+    );
+
+    if (sonAmigos) {
+        actualizarBotonesRelacion();
+        return;
+    }
+
+    const solicitudEnviada = amistades.solicitudes.some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === identificador &&
+        item.estado === "pendiente"
+    );
+
+    const solicitudRecibida = amistades.solicitudes.some(item =>
+        item.de === identificador &&
+        item.para === usuarioActual.usuario &&
+        item.estado === "pendiente"
+    );
+
+    if (solicitudEnviada) {
+        actualizarBotonesRelacion();
+        return;
+    }
+
+    if (solicitudRecibida) {
+        window.location.href = "amigos.html";
+        return;
+    }
+
+    amistades.solicitudes.push({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        de: usuarioActual.usuario,
+        para: identificador,
+        estado: "pendiente",
+        fecha: new Date().toLocaleString("es-PE")
+    });
+
+    guardarAmistades(amistades);
+
+    // Crear notificación para la persona que recibe la solicitud
+    const claveNotificaciones = "social_world_notificaciones";
+
+    let notificaciones = [];
+
+    try {
+        notificaciones = JSON.parse(
+            localStorage.getItem(claveNotificaciones) || "[]"
+        );
+
+        if (!Array.isArray(notificaciones)) {
+            notificaciones = [];
+        }
+    } catch(error) {
+        notificaciones = [];
+    }
+
+    notificaciones.push({
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        para: identificador,
+        de: usuarioActual.usuario,
+        tipo: "solicitud_amistad",
+        texto: "@" + usuarioActual.usuario + " te envió una solicitud de amistad.",
+        fecha: new Date().toLocaleString("es-PE"),
+        leida: false
+    });
+
+    localStorage.setItem(
+        claveNotificaciones,
+        JSON.stringify(notificaciones)
+    );
+
+    actualizarBotonesRelacion();
+
+    alert("¡Solicitud de amistad enviada!");
+});
+
+// Actualizar los botones al abrir un perfil público
+if (!esMiPerfil) {
+    actualizarBotonesRelacion();
+}
+
+function obtenerPublicaciones() {
+    return publicaciones[identificador] || [];
+}
+
+function mostrarPublicaciones() {
+    const lista = document.getElementById("listaPublicaciones");
+    const misPublicaciones = obtenerPublicaciones();
+
+    document.getElementById("totalPublicaciones").textContent =
+        misPublicaciones.length;
+
+    lista.replaceChildren();
+
+    if (misPublicaciones.length === 0) {
+        const vacio = document.createElement("div");
+        vacio.className = "vacio";
+        vacio.textContent = "Todavía no tiene publicaciones.";
+        lista.appendChild(vacio);
+        return;
+    }
+
+    misPublicaciones.forEach(publicacion => {
+        const tarjeta = document.createElement("article");
+        tarjeta.className = "publicacion";
+
+        const autor = document.createElement("strong");
+        autor.textContent = perfil.nombre + " · @" + identificador;
+
+        const fecha = document.createElement("div");
+        fecha.className = "fecha";
+        fecha.textContent = publicacion.fecha;
+
+        const texto = document.createElement("p");
+        texto.textContent = publicacion.texto;
+
+        tarjeta.append(autor, fecha, texto);
+
+        if (esMiPerfil) {
+            const eliminar = document.createElement("button");
+            eliminar.className = "rojo";
+            eliminar.textContent = "Eliminar publicación";
+
+            eliminar.addEventListener("click", () => {
+                if (!confirm("¿Quieres eliminar esta publicación?")) return;
+
+                publicaciones[identificador] =
+                    obtenerPublicaciones().filter(p => p.id !== publicacion.id);
+
+                localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
+                mostrarPublicaciones();
+            });
+
+            tarjeta.appendChild(eliminar);
+        }
+
+        lista.appendChild(tarjeta);
+    });
+}
+
+document.getElementById("salir").addEventListener("click", evento => {
+    evento.preventDefault();
+
+    if (confirm("¿Deseas cerrar sesión?")) {
+        sessionStorage.removeItem("social_world_usuario");
+        window.location.href = "login.html";
+    }
+});
+
+mostrarPerfil();
+mostrarPublicaciones();
+</script>
+
+</body>
+</html>

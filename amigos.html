@@ -1,0 +1,1064 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Amigos | SOCIAL WORLD</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+}
+
+body {
+    background: #f0f2f5;
+    color: #1c1e21;
+}
+
+header {
+    background: white;
+    padding: 18px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px #0001;
+    gap: 12px;
+}
+
+.logo {
+    color: #1877f2;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+header a {
+    color: #1877f2;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.contenedor {
+    max-width: 950px;
+    margin: 25px auto;
+    padding: 0 15px;
+}
+
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px #0000000c;
+}
+
+h1 {
+    color: #1877f2;
+    margin-bottom: 8px;
+}
+
+.descripcion {
+    color: #65676b;
+    margin-bottom: 18px;
+}
+
+.buscar {
+    display: flex;
+    gap: 10px;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    outline: none;
+    font-size: 15px;
+}
+
+input:focus {
+    border-color: #1877f2;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 15px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.azul {
+    background: #1877f2;
+    color: white;
+}
+
+.verde {
+    background: #e4f7e9;
+    color: #168039;
+}
+
+.rojo {
+    background: #ffe8e8;
+    color: #c62828;
+}
+
+.gris {
+    background: #e4e6eb;
+    color: #333;
+}
+
+button:hover {
+    opacity: .85;
+}
+
+.pestanas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.pestanas button {
+    background: #f0f2f5;
+    color: #333;
+}
+
+.pestanas button.activa {
+    background: #1877f2;
+    color: white;
+}
+
+.usuario {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.usuario:last-child {
+    border-bottom: none;
+}
+
+.avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #1877f2;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+    font-weight: bold;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.datos {
+    flex: 1;
+    min-width: 0;
+}
+
+.datos strong {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.datos small {
+    color: #65676b;
+}
+
+.botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.vacio {
+    text-align: center;
+    color: #65676b;
+    padding: 25px 10px;
+}
+
+@media(max-width:600px) {
+    header {
+        flex-wrap: wrap;
+    }
+
+    .contenedor {
+        margin-top: 15px;
+    }
+
+    .buscar {
+        flex-direction: column;
+    }
+
+    .usuario {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .botones {
+        width: 100%;
+        padding-left: 65px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">SOCIAL WORLD 🌎</div>
+    <a href="index.html">🏠 Volver al inicio</a>
+</header>
+
+<div class="contenedor">
+
+    <section class="panel">
+        <h1>👥 Amigos</h1>
+        <p class="descripcion">
+            Encuentra personas y conecta con el mundo.
+        </p>
+
+        <div class="buscar">
+            <input
+                type="search"
+                id="busqueda"
+                placeholder="Buscar por nombre o usuario..."
+            >
+            <button class="azul" id="buscarBtn">Buscar</button>
+        </div>
+
+        <div class="pestanas">
+            <button class="activa" data-pestana="buscar">
+                🔎 Buscar personas
+            </button>
+
+            <button data-pestana="solicitudes">
+                📩 Solicitudes
+                <span id="contadorSolicitudes"></span>
+            </button>
+
+            <button data-pestana="amigos">
+                👥 Mis amigos
+                <span id="contadorAmigos"></span>
+            </button>
+            <button data-pestana="seguidores">
+    👤 Seguidores
+    <span id="contadorSeguidores"></span>
+</button>
+
+<button data-pestana="siguiendo">
+    ➕ Siguiendo
+    <span id="contadorSiguiendo"></span>
+</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2 id="tituloSeccion">Buscar personas</h2>
+        <div id="resultados">
+            <p class="vacio">Cargando usuarios...</p>
+        </div>
+    </section>
+
+</div>
+
+<script>
+const CLAVE_CUENTAS = "social_world_cuentas";
+const CLAVE_PERFILES = "social_world_perfiles";
+const CLAVE_AMISTADES = "social_world_amistades";
+const CLAVE_NOTIFICACIONES = "social_world_notificaciones";
+const CLAVE_SEGUIDORES = "social_world_seguidores";
+
+function obtenerSeguidores() {
+    try {
+        const datos = JSON.parse(
+            localStorage.getItem(CLAVE_SEGUIDORES)
+        );
+
+        return Array.isArray(datos) ? datos : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function guardarSeguidores(datos) {
+    localStorage.setItem(
+        CLAVE_SEGUIDORES,
+        JSON.stringify(datos)
+    );
+}
+
+function estaSiguiendo(usuario) {
+    return obtenerSeguidores().some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === usuario
+    );
+}
+
+function seguirUsuario(usuario) {
+    if (usuario === usuarioActual.usuario) return;
+
+    const datos = obtenerSeguidores();
+
+    if (datos.some(item =>
+        item.de === usuarioActual.usuario &&
+        item.para === usuario
+    )) {
+        return;
+    }
+
+    datos.push({
+        de: usuarioActual.usuario,
+        para: usuario,
+        fecha: new Date().toLocaleString("es-PE")
+    });
+
+    guardarSeguidores(datos);
+
+    mostrarUsuarios();
+    actualizarContadores();
+}
+
+function dejarDeSeguir(usuario) {
+    const datos = obtenerSeguidores().filter(item =>
+        !(
+            item.de === usuarioActual.usuario &&
+            item.para === usuario
+        )
+    );
+
+    guardarSeguidores(datos);
+
+    mostrarUsuarios();
+    actualizarContadores();
+}
+
+function mostrarSeguidores() {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const datos = obtenerSeguidores().filter(item =>
+        item.para === usuarioActual.usuario
+    );
+
+    if (datos.length === 0) {
+        mostrarVacio("Todavía no tienes seguidores.");
+        return;
+    }
+
+    datos.forEach(item => {
+        resultados.appendChild(
+            crearUsuario(
+                item.de,
+                "Te sigue en SOCIAL WORLD",
+                [{
+                    texto: estaSiguiendo(item.de)
+                        ? "Siguiendo"
+                        : "➕ Seguir también",
+                    clase: estaSiguiendo(item.de) ? "verde" : "azul",
+                    accion: () => {
+                        if (estaSiguiendo(item.de)) {
+                            dejarDeSeguir(item.de);
+                        } else {
+                            seguirUsuario(item.de);
+                        }
+                    }
+                }]
+            )
+        );
+    });
+}
+
+function mostrarSiguiendo() {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const datos = obtenerSeguidores().filter(item =>
+        item.de === usuarioActual.usuario
+    );
+
+    if (datos.length === 0) {
+        mostrarVacio("Todavía no sigues a nadie.");
+        return;
+    }
+
+    datos.forEach(item => {
+        resultados.appendChild(
+            crearUsuario(
+                item.para,
+                "Sigues a esta persona",
+                [{
+                    texto: "Dejar de seguir",
+                    clase: "rojo",
+                    accion: () => dejarDeSeguir(item.para)
+                }]
+            )
+        );
+    });
+}
+const sesion = sessionStorage.getItem("social_world_usuario");
+
+if (!sesion) {
+    alert("Debes iniciar sesión para utilizar Amigos.");
+    window.location.href = "login.html";
+}
+
+let usuarioActual = null;
+let pestanaActual = "buscar";
+
+try {
+    usuarioActual = JSON.parse(sesion);
+} catch (error) {
+    alert("Tu sesión no es válida. Inicia sesión nuevamente.");
+    window.location.href = "login.html";
+}
+
+if (!usuarioActual || !usuarioActual.usuario) {
+    window.location.href = "login.html";
+}
+
+
+function obtenerCuentas() {
+    try {
+        const guardadas = localStorage.getItem("social_world_cuentas");
+
+        if (!guardadas) {
+            return [];
+        }
+
+        const cuentas = JSON.parse(guardadas);
+
+        if (!Array.isArray(cuentas)) {
+            return [];
+        }
+
+        return cuentas.filter(cuenta =>
+            cuenta &&
+            (cuenta.usuario || cuenta.username)
+        ).map(cuenta => ({
+            ...cuenta,
+            usuario: String(cuenta.usuario || cuenta.username).trim()
+        }));
+
+    } catch (error) {
+        console.error("Error leyendo las cuentas:", error);
+        return [];
+    }
+}
+
+
+function obtenerPerfiles() {
+    try {
+        return JSON.parse(
+            localStorage.getItem(CLAVE_PERFILES)
+        ) || {};
+    } catch (error) {
+        return {};
+    }
+}
+
+function obtenerAmistades() {
+    try {
+        const datos = JSON.parse(
+            localStorage.getItem(CLAVE_AMISTADES)
+        );
+
+        if (
+            datos &&
+            Array.isArray(datos.solicitudes) &&
+            Array.isArray(datos.amigos)
+        ) {
+            return datos;
+        }
+    } catch (error) {}
+
+    return {
+        solicitudes: [],
+        amigos: []
+    };
+}
+
+function guardarAmistades(datos) {
+    try {
+        localStorage.setItem(
+            CLAVE_AMISTADES,
+            JSON.stringify(datos)
+        );
+        return true;
+    } catch (error) {
+        alert("No se pudieron guardar los cambios.");
+        return false;
+    }
+}
+
+/* SISTEMA DE NOTIFICACIONES */
+
+function crearNotificacion(destinatario, tipo, texto) {
+    try {
+        let notificaciones = JSON.parse(
+            localStorage.getItem(CLAVE_NOTIFICACIONES)
+        ) || [];
+
+        if (!Array.isArray(notificaciones)) {
+            notificaciones = [];
+        }
+
+        notificaciones.push({
+            id: Date.now() + "_" +
+                Math.random().toString(36).slice(2, 8),
+            para: destinatario,
+            de: usuarioActual.usuario,
+            tipo: tipo,
+            texto: texto,
+            fecha: new Date().toLocaleString("es-PE"),
+            leida: false
+        });
+
+        localStorage.setItem(
+            CLAVE_NOTIFICACIONES,
+            JSON.stringify(notificaciones)
+        );
+
+    } catch (error) {
+        console.error("No se pudo guardar la notificación:", error);
+    }
+}
+
+function buscarCuenta(usuario) {
+    return obtenerCuentas().find(
+        cuenta => cuenta.usuario === usuario
+    );
+}
+
+function obtenerNombre(usuario) {
+    const cuenta = buscarCuenta(usuario);
+    const perfiles = obtenerPerfiles();
+    const perfil = perfiles[usuario] || {};
+
+    return perfil.nombre || (cuenta && cuenta.nombre) || usuario;
+}
+
+function obtenerFoto(usuario) {
+    const perfiles = obtenerPerfiles();
+    return perfiles[usuario]?.foto || "";
+}
+
+function crearAvatar(usuario) {
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+
+    const foto = obtenerFoto(usuario);
+
+    if (foto) {
+        const imagen = document.createElement("img");
+        imagen.src = foto;
+        imagen.alt = "Foto de " + obtenerNombre(usuario);
+        avatar.appendChild(imagen);
+    } else {
+        avatar.textContent =
+            obtenerNombre(usuario).charAt(0).toUpperCase();
+    }
+
+    return avatar;
+}
+
+function crearUsuario(usuario, descripcion, botones = []) {
+    const tarjeta = document.createElement("div");
+    tarjeta.className = "usuario";
+
+    // Foto de perfil: permite abrir el perfil
+    const avatar = crearAvatar(usuario);
+    avatar.style.cursor = "pointer";
+    avatar.title = "Ver perfil";
+    avatar.addEventListener("click", () => {
+        window.location.href = "perfil.html?usuario=" +
+            encodeURIComponent(usuario);
+    });
+
+    tarjeta.appendChild(avatar);
+
+    const datos = document.createElement("div");
+    datos.className = "datos";
+
+    const nombre = document.createElement("strong");
+    nombre.textContent = obtenerNombre(usuario);
+    nombre.style.cursor = "pointer";
+    nombre.style.color = "#1877f2";
+    nombre.title = "Ver perfil";
+
+    nombre.addEventListener("click", () => {
+        window.location.href = "perfil.html?usuario=" +
+            encodeURIComponent(usuario);
+    });
+
+    const identificador = document.createElement("small");
+    identificador.textContent = "@" + usuario;
+    identificador.style.cursor = "pointer";
+
+    identificador.addEventListener("click", () => {
+        window.location.href = "perfil.html?usuario=" +
+            encodeURIComponent(usuario);
+    });
+
+    const detalle = document.createElement("small");
+    detalle.textContent = descripcion;
+
+    datos.append(nombre, identificador, detalle);
+    tarjeta.appendChild(datos);
+
+    const zonaBotones = document.createElement("div");
+    zonaBotones.className = "botones";
+
+    botones.forEach(boton => {
+        const elemento = document.createElement("button");
+        elemento.textContent = boton.texto;
+        elemento.className = boton.clase;
+        elemento.addEventListener("click", boton.accion);
+        zonaBotones.appendChild(elemento);
+    });
+
+    tarjeta.appendChild(zonaBotones);
+
+    return tarjeta;
+}
+
+function mostrarVacio(mensaje) {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const texto = document.createElement("p");
+    texto.className = "vacio";
+    texto.textContent = mensaje;
+
+    resultados.appendChild(texto);
+}
+
+function yaSonAmigos(datos, usuario1, usuario2) {
+    return datos.amigos.some(amigo =>
+        (amigo.usuario1 === usuario1 &&
+         amigo.usuario2 === usuario2) ||
+        (amigo.usuario1 === usuario2 &&
+         amigo.usuario2 === usuario1)
+    );
+}
+
+function solicitudPendiente(datos, usuario1, usuario2) {
+    return datos.solicitudes.some(solicitud =>
+        solicitud.estado === "pendiente" &&
+        (
+            (solicitud.de === usuario1 &&
+             solicitud.para === usuario2) ||
+            (solicitud.de === usuario2 &&
+             solicitud.para === usuario1)
+        )
+    );
+}
+
+function cambiarPestana(nombre) {
+    pestanaActual = nombre;
+
+    document.querySelectorAll("[data-pestana]").forEach(boton => {
+        boton.classList.toggle(
+            "activa",
+            boton.dataset.pestana === nombre
+        );
+    });
+
+    if (nombre === "buscar") {
+        document.getElementById("tituloSeccion").textContent =
+            "Buscar personas";
+        mostrarUsuarios();
+    }
+
+    if (nombre === "solicitudes") {
+        document.getElementById("tituloSeccion").textContent =
+            "Solicitudes de amistad";
+        mostrarSolicitudes();
+    }
+
+    if (nombre === "amigos") {
+        document.getElementById("tituloSeccion").textContent =
+            "Mis amigos";
+        mostrarAmigos();
+    }
+if (nombre === "seguidores") {
+    document.getElementById("tituloSeccion").textContent =
+        "Mis seguidores";
+    mostrarSeguidores();
+}
+
+if (nombre === "siguiendo") {
+    document.getElementById("tituloSeccion").textContent =
+        "Personas que sigo";
+    mostrarSiguiendo();
+}
+    actualizarContadores();
+}
+
+function enviarSolicitud(usuarioDestino) {
+    if (usuarioDestino === usuarioActual.usuario) {
+        alert("No puedes enviarte una solicitud a ti mismo.");
+        return;
+    }
+
+    const datos = obtenerAmistades();
+
+    if (yaSonAmigos(datos, usuarioActual.usuario, usuarioDestino)) {
+        alert("Ya son amigos.");
+        return;
+    }
+
+    if (solicitudPendiente(datos, usuarioActual.usuario, usuarioDestino)) {
+        alert("Ya existe una solicitud pendiente entre ustedes.");
+        return;
+    }
+
+    datos.solicitudes.push({
+        id: Date.now(),
+        de: usuarioActual.usuario,
+        para: usuarioDestino,
+        estado: "pendiente",
+        fecha: new Date().toLocaleString("es-PE")
+    });
+
+    if (guardarAmistades(datos)) {
+
+        crearNotificacion(
+            usuarioDestino,
+            "solicitud_amistad",
+            "@" + usuarioActual.usuario +
+            " te envió una solicitud de amistad."
+        );
+
+        alert("¡Solicitud de amistad enviada!");
+        cambiarPestana("buscar");
+    }
+}
+
+function aceptarSolicitud(id) {
+    const datos = obtenerAmistades();
+
+    const solicitud = datos.solicitudes.find(item =>
+        item.id === id &&
+        item.para === usuarioActual.usuario &&
+        item.estado === "pendiente"
+    );
+
+    if (!solicitud) {
+        alert("Esta solicitud ya no está disponible.");
+        return;
+    }
+
+    solicitud.estado = "aceptada";
+
+    datos.amigos.push({
+        usuario1: solicitud.de,
+        usuario2: solicitud.para,
+        fecha: new Date().toLocaleString("es-PE")
+    });
+
+    datos.solicitudes = datos.solicitudes.filter(item =>
+        item.id !== id
+    );
+
+    if (guardarAmistades(datos)) {
+
+        crearNotificacion(
+            solicitud.de,
+            "amistad_aceptada",
+            "@" + usuarioActual.usuario +
+            " aceptó tu solicitud de amistad. ¡Ahora son amigos!"
+        );
+
+        alert("¡Ahora son amigos!");
+        mostrarSolicitudes();
+        actualizarContadores();
+    }
+}
+
+function rechazarSolicitud(id) {
+    const datos = obtenerAmistades();
+
+    datos.solicitudes = datos.solicitudes.filter(solicitud =>
+        solicitud.id !== id ||
+        solicitud.para !== usuarioActual.usuario
+    );
+
+    if (guardarAmistades(datos)) {
+        mostrarSolicitudes();
+        actualizarContadores();
+    }
+}
+
+function eliminarAmigo(usuario) {
+    if (!confirm("¿Seguro que deseas eliminar a este amigo?")) {
+        return;
+    }
+
+    const datos = obtenerAmistades();
+
+    datos.amigos = datos.amigos.filter(amigo =>
+        !(
+            (amigo.usuario1 === usuarioActual.usuario &&
+             amigo.usuario2 === usuario) ||
+            (amigo.usuario1 === usuario &&
+             amigo.usuario2 === usuarioActual.usuario)
+        )
+    );
+
+    if (guardarAmistades(datos)) {
+        alert("Amigo eliminado.");
+        mostrarAmigos();
+        actualizarContadores();
+    }
+}
+
+
+function mostrarUsuarios() {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const cuentas = obtenerCuentas();
+    const datos = obtenerAmistades();
+
+    const busqueda = document.getElementById("busqueda")
+        .value.trim().toLowerCase();
+
+    const encontrados = cuentas.filter(cuenta => {
+        if (!cuenta.usuario) return false;
+        if (cuenta.usuario === usuarioActual.usuario) return false;
+
+        const nombre = obtenerNombre(cuenta.usuario).toLowerCase();
+        const usuario = cuenta.usuario.toLowerCase();
+
+        return !busqueda ||
+            nombre.includes(busqueda) ||
+            usuario.includes(busqueda);
+    });
+
+    if (encontrados.length === 0) {
+        mostrarVacio("No encontramos usuarios.");
+        return;
+    }
+
+    encontrados.forEach(cuenta => {
+        const usuario = cuenta.usuario;
+        let texto = "Persona en SOCIAL WORLD";
+        let botones = [];
+
+        if (yaSonAmigos(datos, usuarioActual.usuario, usuario)) {
+            texto = "Ya son amigos";
+        } else if (solicitudPendiente(datos, usuarioActual.usuario, usuario)) {
+            texto = "Solicitud pendiente";
+        } else {
+            botones.push({
+                texto: "➕ Agregar amigo",
+                clase: "azul",
+                accion: () => enviarSolicitud(usuario)
+            });
+        }
+
+        const siguiendo = estaSiguiendo(usuario);
+
+        botones.push({
+            texto: siguiendo ? "✓ Siguiendo" : "➕ Seguir",
+            clase: siguiendo ? "verde" : "azul",
+            accion: () => {
+                if (estaSiguiendo(usuario)) {
+                    dejarDeSeguir(usuario);
+                } else {
+                    seguirUsuario(usuario);
+                }
+            }
+        });
+
+        resultados.appendChild(
+            crearUsuario(usuario, texto, botones)
+        );
+    });
+}
+
+function mostrarSolicitudes() {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const datos = obtenerAmistades();
+
+    const recibidas = datos.solicitudes.filter(s =>
+        s.para === usuarioActual.usuario &&
+        s.estado === "pendiente"
+    );
+
+    const enviadas = datos.solicitudes.filter(s =>
+        s.de === usuarioActual.usuario &&
+        s.estado === "pendiente"
+    );
+
+    if (recibidas.length === 0 && enviadas.length === 0) {
+        mostrarVacio("No tienes solicitudes pendientes.");
+        return;
+    }
+
+    if (recibidas.length > 0) {
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Solicitudes recibidas";
+        titulo.style.margin = "12px 0";
+        resultados.appendChild(titulo);
+
+        recibidas.forEach(solicitud => {
+            resultados.appendChild(
+                crearUsuario(solicitud.de, "Quiere ser tu amigo", [
+                    {
+                        texto: "✓ Aceptar",
+                        clase: "verde",
+                        accion: () => aceptarSolicitud(solicitud.id)
+                    },
+                    {
+                        texto: "✕ Rechazar",
+                        clase: "rojo",
+                        accion: () => rechazarSolicitud(solicitud.id)
+                    }
+                ])
+            );
+        });
+    }
+
+    if (enviadas.length > 0) {
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Solicitudes enviadas";
+        titulo.style.margin = "20px 0 12px";
+        resultados.appendChild(titulo);
+
+        enviadas.forEach(solicitud => {
+            resultados.appendChild(
+                crearUsuario(solicitud.para, "Esperando respuesta", [
+                    {
+                        texto: "Cancelar solicitud",
+                        clase: "gris",
+                        accion: () => rechazarSolicitudEnviada(solicitud.id)
+                    }
+                ])
+            );
+        });
+    }
+}
+
+function rechazarSolicitudEnviada(id) {
+    const datos = obtenerAmistades();
+
+    datos.solicitudes = datos.solicitudes.filter(s =>
+        !(s.id === id && s.de === usuarioActual.usuario)
+    );
+
+    if (guardarAmistades(datos)) {
+        mostrarSolicitudes();
+        actualizarContadores();
+    }
+}
+
+function mostrarAmigos() {
+    const resultados = document.getElementById("resultados");
+    resultados.replaceChildren();
+
+    const datos = obtenerAmistades();
+
+    const amigos = datos.amigos.map(amigo => {
+        if (amigo.usuario1 === usuarioActual.usuario) {
+            return amigo.usuario2;
+        }
+
+        if (amigo.usuario2 === usuarioActual.usuario) {
+            return amigo.usuario1;
+        }
+
+        return null;
+    }).filter(Boolean);
+
+    if (amigos.length === 0) {
+        mostrarVacio("Todavía no tienes amigos.");
+        return;
+    }
+
+    amigos.forEach(usuario => {
+        resultados.appendChild(
+            crearUsuario(usuario, "Amigo de SOCIAL WORLD", [
+                {
+                    texto: "Eliminar amigo",
+                    clase: "rojo",
+                    accion: () => eliminarAmigo(usuario)
+                }
+            ])
+        );
+    });
+}
+
+function actualizarContadores() {
+    const datos = obtenerAmistades();
+    const seguidoresDatos = obtenerSeguidores();
+
+    const solicitudes = datos.solicitudes.filter(s =>
+        s.para === usuarioActual.usuario &&
+        s.estado === "pendiente"
+    ).length;
+
+    const amigos = datos.amigos.filter(a =>
+        a.usuario1 === usuarioActual.usuario ||
+        a.usuario2 === usuarioActual.usuario
+    ).length;
+
+    const seguidores = seguidoresDatos.filter(s =>
+        s.para === usuarioActual.usuario
+    ).length;
+
+    const siguiendo = seguidoresDatos.filter(s =>
+        s.de === usuarioActual.usuario
+    ).length;
+
+    document.getElementById("contadorSolicitudes").textContent =
+        solicitudes ? "(" + solicitudes + ")" : "";
+
+    document.getElementById("contadorAmigos").textContent =
+        amigos ? "(" + amigos + ")" : "";
+
+    document.getElementById("contadorSeguidores").textContent =
+        seguidores ? "(" + seguidores + ")" : "";
+
+    document.getElementById("contadorSiguiendo").textContent =
+        siguiendo ? "(" + siguiendo + ")" : "";
+}
+
+document.querySelectorAll("[data-pestana]").forEach(boton => {
+    boton.addEventListener("click", () => {
+        cambiarPestana(boton.dataset.pestana);
+    });
+});
+
+document.getElementById("buscarBtn").addEventListener("click", () => {
+    cambiarPestana("buscar");
+});
+
+document.getElementById("busqueda").addEventListener("input", () => {
+    if (pestanaActual === "buscar") {
+        mostrarUsuarios();
+    }
+});
+
+actualizarContadores();
+mostrarUsuarios();
+</script>
+</body>
+</html>
