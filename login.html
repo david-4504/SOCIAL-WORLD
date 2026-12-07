@@ -29,7 +29,7 @@
             background: white;
             padding: 35px;
             border-radius: 16px;
-            box-shadow: 0 8px 35px rgba(30, 70, 130, 0.12);
+            box-shadow: 0 8px 35px rgba(30,70,130,.12);
         }
 
         .logo {
@@ -75,7 +75,7 @@
 
         input:focus {
             border-color: #1769e0;
-            box-shadow: 0 0 0 3px rgba(23, 105, 224, 0.10);
+            box-shadow: 0 0 0 3px rgba(23,105,224,.10);
         }
 
         button {
@@ -95,8 +95,18 @@
         }
 
         button:disabled {
-            opacity: 0.6;
+            opacity: .6;
             cursor: wait;
+        }
+
+        .recuperar {
+            display: block;
+            text-align: right;
+            margin: -7px 0 18px;
+            color: #1769e0;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
         }
 
         .mensaje {
@@ -148,144 +158,184 @@
 
 <body>
 
-    <main class="contenedor">
+<main class="contenedor">
 
-        <div class="logo">SOCIAL WORLD</div>
-        <p class="subtitulo">Conecta con el mundo</p>
+    <div class="logo">SOCIAL WORLD</div>
+    <p class="subtitulo">Conecta con el mundo</p>
 
-        <h2>Iniciar sesión</h2>
+    <h2>Iniciar sesión</h2>
 
-        <div id="mensaje" class="mensaje"></div>
+    <div id="mensaje" class="mensaje"></div>
 
-        <form id="formularioLogin">
+    <form id="formularioLogin">
 
-            <div class="campo">
-                <label for="correo">Correo electrónico</label>
-                <input type="email" id="correo"
-                       placeholder="Tu correo electrónico" required>
-            </div>
-
-            <div class="campo">
-                <label for="password">Contraseña</label>
-                <input type="password" id="password"
-                       placeholder="Tu contraseña" required>
-            </div>
-
-            <button id="botonEntrar" type="submit">
-                Entrar a SOCIAL WORLD
-            </button>
-
-        </form>
-
-        <div class="inferior">
-            ¿No tienes una cuenta?
-            <a href="registro.html">Crear cuenta</a>
+        <div class="campo">
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo"
+                   placeholder="Tu correo electrónico" required>
         </div>
 
-        <div class="aviso">
-            Tu cuenta está conectada a Supabase.
-            Puedes iniciar sesión con tu correo y contraseña.
+        <div class="campo">
+            <label for="password">Contraseña</label>
+            <input type="password" id="password"
+                   placeholder="Tu contraseña" required>
         </div>
 
-    </main>
+        <a href="#" class="recuperar" id="enlaceRecuperar">
+            ¿Olvidaste tu contraseña?
+        </a>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
+        <button id="botonEntrar" type="submit">
+            Entrar a SOCIAL WORLD
+        </button>
 
-    <script>
-        const clienteSupabase = supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_ANON_KEY
+    </form>
+
+    <div class="inferior">
+        ¿No tienes una cuenta?
+        <a href="registro.html">Crear cuenta</a>
+    </div>
+
+    <div class="aviso">
+        Tu cuenta está conectada a Supabase.
+        Puedes iniciar sesión con tu correo y contraseña.
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+const clienteSupabase = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+const formulario = document.getElementById("formularioLogin");
+const mensaje = document.getElementById("mensaje");
+const botonEntrar = document.getElementById("botonEntrar");
+
+function mostrarMensaje(texto, tipo) {
+    mensaje.textContent = texto;
+    mensaje.className = "mensaje " + tipo;
+}
+
+document.getElementById("enlaceRecuperar")
+.addEventListener("click", async function(evento) {
+
+    evento.preventDefault();
+
+    const correo = document.getElementById("correo")
+        .value.trim().toLowerCase();
+
+    if (!correo) {
+        mostrarMensaje(
+            "Primero escribe tu correo electrónico.",
+            "error"
+        );
+        document.getElementById("correo").focus();
+        return;
+    }
+
+    mostrarMensaje("Enviando correo de recuperación...", "exito");
+
+    try {
+        const { error } = await clienteSupabase.auth
+            .resetPasswordForEmail(correo, {
+                redirectTo: "https://social-world-ang9.onrender.com/recuperar.html"
+            });
+
+        if (error) {
+            mostrarMensaje(
+                "No se pudo enviar el correo: " + error.message,
+                "error"
+            );
+            return;
+        }
+
+        mostrarMensaje(
+            "Solicitud enviada. Revisa tu correo y la carpeta de spam.",
+            "exito"
         );
 
-        const formulario = document.getElementById("formularioLogin");
-        const mensaje = document.getElementById("mensaje");
-        const botonEntrar = document.getElementById("botonEntrar");
+    } catch (error) {
+        mostrarMensaje(
+            "Error de conexión. Inténtalo nuevamente.",
+            "error"
+        );
+    }
+});
 
-        formulario.addEventListener("submit", async function(evento) {
-            evento.preventDefault();
+formulario.addEventListener("submit", async function(evento) {
 
-            const correo = document.getElementById("correo")
-                .value.trim().toLowerCase();
+    evento.preventDefault();
 
-            const password = document.getElementById("password").value;
+    const correo = document.getElementById("correo")
+        .value.trim().toLowerCase();
 
-            mensaje.className = "mensaje";
-            mensaje.textContent = "";
+    const password = document.getElementById("password").value;
 
-            botonEntrar.disabled = true;
-            botonEntrar.textContent = "Conectando...";
+    mensaje.className = "mensaje";
+    botonEntrar.disabled = true;
+    botonEntrar.textContent = "Conectando...";
 
-            try {
-                const { data, error } =
-                    await clienteSupabase.auth.signInWithPassword({
-                        email: correo,
-                        password: password
-                    });
+    try {
+        const { data, error } =
+            await clienteSupabase.auth.signInWithPassword({
+                email: correo,
+                password: password
+            });
 
-                if (error) {
-                    mostrarMensaje(
-                        "No se pudo iniciar sesión. Comprueba tu correo y contraseña.",
-                        "error"
-                    );
-                    return;
-                }
-
-                const usuarioAuth = data.user;
-                const metadata = usuarioAuth.user_metadata || {};
-
-                let perfil = null;
-
-                const { data: datosPerfil, error: errorPerfil } =
-                    await clienteSupabase
-                        .from("perfiles")
-                        .select("nombre, usuario, foto_url, descripcion")
-                        .eq("id", usuarioAuth.id)
-                        .maybeSingle();
-
-                if (errorPerfil) {
-                    console.warn("No se pudo consultar el perfil:", errorPerfil.message);
-                } else {
-                    perfil = datosPerfil;
-                }
-
-                const sesion = {
-                    id: usuarioAuth.id,
-                    nombre: perfil?.nombre || metadata.nombre || "",
-                    correo: usuarioAuth.email,
-                    usuario: perfil?.usuario || metadata.usuarios || "",
-                    foto_url: perfil?.foto_url || "",
-                    descripcion: perfil?.descripcion || ""
-                };
-
-                sessionStorage.setItem(
-                    "social_world_usuario",
-                    JSON.stringify(sesion)
-                );
-
-                mostrarMensaje("¡Bienvenido a SOCIAL WORLD!", "exito");
-
-                window.location.href = "perfil.html";
-
-            } catch (error) {
-                console.error(error);
-
-                mostrarMensaje(
-                    "Ocurrió un error de conexión. Inténtalo nuevamente.",
-                    "error"
-                );
-
-            } finally {
-                botonEntrar.disabled = false;
-                botonEntrar.textContent = "Entrar a SOCIAL WORLD";
-            }
-        });
-
-        function mostrarMensaje(texto, tipo) {
-            mensaje.textContent = texto;
-            mensaje.className = "mensaje " + tipo;
+        if (error) {
+            mostrarMensaje(
+                "No se pudo iniciar sesión. Comprueba tu correo y contraseña.",
+                "error"
+            );
+            return;
         }
-    </script>
+
+        const usuarioAuth = data.user;
+        const metadata = usuarioAuth.user_metadata || {};
+
+        const { data: perfil, error: errorPerfil } =
+            await clienteSupabase
+                .from("perfiles")
+                .select("nombre, usuario, foto_url, descripcion")
+                .eq("id", usuarioAuth.id)
+                .maybeSingle();
+
+        if (errorPerfil) {
+            console.warn(errorPerfil.message);
+        }
+
+        const sesion = {
+            id: usuarioAuth.id,
+            nombre: perfil?.nombre || metadata.nombre || "",
+            correo: usuarioAuth.email,
+            usuario: perfil?.usuario || metadata.usuarios || "",
+            foto_url: perfil?.foto_url || "",
+            descripcion: perfil?.descripcion || ""
+        };
+
+        sessionStorage.setItem(
+            "social_world_usuario",
+            JSON.stringify(sesion)
+        );
+
+        window.location.href = "perfil.html";
+
+    } catch (error) {
+        mostrarMensaje(
+            "Ocurrió un error de conexión. Inténtalo nuevamente.",
+            "error"
+        );
+    } finally {
+        botonEntrar.disabled = false;
+        botonEntrar.textContent = "Entrar a SOCIAL WORLD";
+    }
+});
+</script>
 
 </body>
 </html>
