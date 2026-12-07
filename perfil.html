@@ -179,7 +179,22 @@ const cuentas = JSON.parse(localStorage.getItem(claveCuentas) || "[]");
 
 const cuentaVisitada = cuentas.find(cuenta =>
     (cuenta.usuario || cuenta.username) === identificador
-);
+) || (esMiPerfil ? {
+    usuario: usuarioActual.usuario,
+    nombre: usuarioActual.nombre || "Usuario"
+} : null);
+
+if (!cuentaVisitada) {
+    document.querySelector("main").innerHTML =
+        '<section class="tarjeta vacio"><h2>Perfil no encontrado</h2><p>Esta cuenta no existe en SOCIAL WORLD.</p><br><a href="index.html">Volver al inicio</a></section>';
+    throw new Error("Cuenta no encontrada");
+}
+
+let perfil = perfiles[identificador] || {
+    nombre: cuentaVisitada.nombre || identificador,
+    descripcion: usuarioActual.descripcion || "¡Hola! Estoy en SOCIAL WORLD.",
+    foto: usuarioActual.foto_url || ""
+};
 
 if (!cuentaVisitada) {
     document.querySelector("main").innerHTML =
