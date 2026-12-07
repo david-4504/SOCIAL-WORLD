@@ -29,7 +29,7 @@
             background: white;
             padding: 35px;
             border-radius: 16px;
-            box-shadow: 0 8px 35px rgba(30, 70, 130, 0.12);
+            box-shadow: 0 8px 35px rgba(30,70,130,.12);
         }
 
         h1 {
@@ -79,7 +79,8 @@
         }
 
         button:disabled {
-            opacity: 0.6;
+            opacity: .6;
+            cursor: wait;
         }
 
         #mensaje {
@@ -107,96 +108,149 @@
 
 <body>
 
-    <main class="contenedor">
-        <h1>SOCIAL WORLD 🌎</h1>
-        <h2>Nueva contraseña</h2>
+<main class="contenedor">
 
-        <p>Escribe tu nueva contraseña para recuperar tu cuenta.</p>
+    <h1>SOCIAL WORLD 🌎</h1>
+    <h2>Nueva contraseña</h2>
 
-        <form id="formulario">
-            <label for="password">Nueva contraseña</label>
-            <input type="password" id="password"
-                   minlength="8" required
-                   placeholder="Mínimo 8 caracteres">
+    <p>Escribe tu nueva contraseña para recuperar tu cuenta.</p>
 
-            <label for="confirmar">Confirmar contraseña</label>
-            <input type="password" id="confirmar"
-                   minlength="8" required
-                   placeholder="Repite tu contraseña">
+    <form id="formulario" style="display:none">
 
-            <button id="boton" type="submit">
-                Guardar nueva contraseña
-            </button>
-        </form>
+        <label for="password">Nueva contraseña</label>
+        <input type="password" id="password"
+               minlength="8" required
+               placeholder="Mínimo 8 caracteres">
 
-        <div id="mensaje"></div>
-    </main>
+        <label for="confirmar">Confirmar contraseña</label>
+        <input type="password" id="confirmar"
+               minlength="8" required
+               placeholder="Repite tu contraseña">
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
+        <button id="boton" type="submit">
+            Guardar nueva contraseña
+        </button>
 
-    <script>
-        const clienteSupabase = supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_ANON_KEY
+    </form>
+
+    <div id="mensaje"></div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<script>
+const clienteSupabase = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
+const formulario = document.getElementById("formulario");
+const mensaje = document.getElementById("mensaje");
+const boton = document.getElementById("boton");
+
+async function iniciarRecuperacion() {
+
+    try {
+        const parametros = new URLSearchParams(
+            window.location.hash.substring(1)
         );
 
-        const formulario = document.getElementById("formulario");
-        const mensaje = document.getElementById("mensaje");
-        const boton = document.getElementById("boton");
+        const accessToken = parametros.get("access_token");
+        const refreshToken = parametros.get("refresh_token");
+        const tipo = parametros.get("type");
+        const errorUrl = parametros.get("error_description");
 
-        formulario.addEventListener("submit", async function(evento) {
-            evento.preventDefault();
+        if (errorUrl) {
+            mostrar("El enlace no es válido o ha caducado. Solicita uno nuevo.", "error");
+            return;
+        }
 
-            const password = document.getElementById("password").value;
-            const confirmar = document.getElementById("confirmar").value;
+        if (tipo === "recovery" && accessToken && refreshToken) {
 
-            mensaje.className = "";
-            mensaje.textContent = "";
+            const { error } = await clienteSupabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken
+            });
 
-            if (password.length < 8) {
-                mostrar("La contraseña debe tener al menos 8 caracteres.", "error");
+            if (error) {
+                mostrar("El enlace ha caducado. Solicita uno nuevo.", "error");
                 return;
             }
 
-            if (password !== confirmar) {
-                mostrar("Las contraseñas no coinciden.", "error");
-                return;
-            }
+            formulario.style.display = "block";
+            mostrar("Enlace válido. Ya puedes crear tu contraseña.", "exito");
+            return;
+        }
 
-            boton.disabled = true;
-            boton.textContent = "Guardando...";
+        const { data } = await clienteSupabase.auth.getSession();
 
-            try {
-                const { data, error } =
-                    await clienteSupabase.auth.updateUser({
-                        password: password
-                    });
+        if (data.session) {
+            formulario.style.display = "block";
+            mostrar("Escribe tu nueva contraseña.", "exito");
+        } else {
+            mostrar("No encontramos una sesión de recuperación. Solicita un correo nuevo.", "error");
+        }
 
-                if (error) {
-                    mostrar("Error: " + error.message, "error");
-                    return;
-                }
+    } catch (error) {
+        mostrar("No se pudo verificar el enlace. Solicita uno nuevo.", "error");
+    }
+}
 
-                mostrar("¡Contraseña actualizada correctamente!", "exito");
+formulario.addEventListener("submit", async function(evento) {
 
-                setTimeout(() => {
-                    window.location.href = "login.html";
-                }, 2000);
+    evento.preventDefault();
 
-            } catch (error) {
-                mostrar("No se pudo actualizar la contraseña.", "error");
-            } finally {
-                boton.disabled = false;
-                boton.textContent = "Guardar nueva contraseña";
-            }
+    const password = document.getElementById("password").value;
+    const confirmar = document.getElementById("confirmar").value;
+
+    if (password.length < 8) {
+        mostrar("La contraseña debe tener al menos 8 caracteres.", "error");
+        return;
+    }
+
+    if (password !== confirmar) {
+        mostrar("Las contraseñas no coinciden.", "error");
+        return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Guardando...";
+
+    try {
+        const { error } = await clienteSupabase.auth.updateUser({
+            password: password
         });
 
-        function mostrar(texto, tipo) {
-            mensaje.textContent = texto;
-            mensaje.className = tipo;
+        if (error) {
+            mostrar("Error: " + error.message, "error");
+            return;
         }
-    </script>
+
+        mostrar("¡Contraseña actualizada correctamente!", "exito");
+
+        formulario.style.display = "none";
+
+        setTimeout(() => {
+            window.location.href = "login.html";
+        }, 2500);
+
+    } catch (error) {
+        mostrar("No se pudo actualizar la contraseña.", "error");
+    } finally {
+        boton.disabled = false;
+        boton.textContent = "Guardar nueva contraseña";
+    }
+});
+
+function mostrar(texto, tipo) {
+    mensaje.textContent = texto;
+    mensaje.className = tipo;
+}
+
+iniciarRecuperacion();
+</script>
 
 </body>
 </html>
