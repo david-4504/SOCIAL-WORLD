@@ -287,13 +287,15 @@ formulario.addEventListener("submit", async function(evento) {
                 password: password
             });
 
-        if (error) {
-            mostrarMensaje(
-                "No se pudo iniciar sesión. Comprueba tu correo y contraseña.",
-                "error"
-            );
-            return;
-        }
+      if (error) {
+    console.error("ERROR DE SUPABASE:", error);
+
+    mostrarMensaje(
+        "Error de inicio de sesión: " + error.message,
+        "error"
+    );
+    return;
+}
 
         const usuarioAuth = data.user;
         const metadata = usuarioAuth.user_metadata || {};
