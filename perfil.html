@@ -444,12 +444,37 @@ if (!esMiPerfil) {
         document.getElementById("nuevaFoto").value = "";
     });
 
-    document.getElementById("publicar").addEventListener("click", () => {
-        const campo = document.getElementById("textoPublicacion");
-        const texto = campo.value.trim();
+  
+document.getElementById("publicar").addEventListener("click", async () => {
+    const campo = document.getElementById("textoPublicacion");
+    const texto = campo.value.trim();
 
-        if (!texto) {
-            alert("Escribe algo antes de publicar.");
+    if (!texto) {
+        alert("Escribe algo antes de publicar.");
+        return;
+    }
+
+    if (!usuarioActual.id) {
+        alert("No se encontró el ID de tu cuenta. Cierra sesión e inicia sesión nuevamente.");
+        return;
+    }
+
+    const boton = document.getElementById("publicar");
+    boton.disabled = true;
+
+    try {
+        const { data, error } = await clientePerfilSupabase
+            .from("publicaciones")
+            .insert({
+                usuario_id: usuarioActual.id,
+                contenido: texto
+            })
+            .select()
+            .single();
+
+        if (error) {
+            console.error("Error al publicar:", error);
+            alert("No se pudo publicar: " + error.message);
             return;
         }
 
@@ -458,10 +483,29 @@ if (!esMiPerfil) {
         }
 
         publicaciones[identificador].unshift({
-            id: Date.now(),
-            texto: texto,
-            fecha: new Date().toLocaleString("es-PE")
+            id: data.id,
+            texto: data.contenido,
+            fecha: data.creado_en || new Date().toLocaleString("es-PE")
         });
+
+        localStorage.setItem(
+            clavePublicaciones,
+            JSON.stringify(publicaciones)
+        );
+
+        campo.value = "";
+        mostrarPublicaciones();
+
+        alert("¡Publicación guardada en Supabase!");
+
+    } catch (error) {
+        console.error(error);
+        alert("Ocurrió un error al publicar.");
+    } finally {
+        boton.disabled = false;
+    }
+});
+
 
         localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
 
