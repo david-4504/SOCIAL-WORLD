@@ -149,8 +149,18 @@ header a{margin-left:8px;font-size:13px}
 SOCIAL WORLD © 2026 - Conectando al mundo
 </footer>
 
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
 <script>
+const clientePerfilSupabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);
+
 const sesion = sessionStorage.getItem("social_world_usuario");
+
 
 if (!sesion) {
     alert("Debes iniciar sesión primero.");
