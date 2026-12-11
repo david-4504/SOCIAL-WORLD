@@ -25,6 +25,7 @@ h1{font-size:27px;margin-bottom:7px}
 .estadistica strong{display:block;font-size:21px;color:#1877f2}
 .estadistica span{color:#65676b;font-size:13px}
 button,.boton{border:none;border-radius:8px;padding:11px 17px;cursor:pointer;font-weight:bold;text-decoration:none;display:inline-block;font-size:14px}
+button:disabled{opacity:.6;cursor:not-allowed}
 .azul{background:#1877f2;color:white}
 .gris{background:#e4e6eb;color:#222}
 .rojo{background:#ffe5e5;color:#c62828}
@@ -149,26 +150,49 @@ header a{margin-left:8px;font-size:13px}
 SOCIAL WORLD © 2026 - Conectando al mundo
 </footer>
 
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 
 <script>
+(async function() {
+"use strict";
+
+// =====================================
+// CONEXIÓN CON SUPABASE
+// =====================================
+
+if (!window.supabase || !window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
+    alert("No se pudo conectar con Supabase. Revisa supabase-config.js.");
+    return;
+}
+
 const clientePerfilSupabase = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY
 );
 
-const sesion = sessionStorage.getItem("social_world_usuario");
+// =====================================
+// SESIÓN DEL USUARIO
+// =====================================
 
+const sesion = sessionStorage.getItem("social_world_usuario");
 
 if (!sesion) {
     alert("Debes iniciar sesión primero.");
     window.location.href = "login.html";
-    throw new Error("Sesión no iniciada");
+    return;
 }
 
-const usuarioActual = JSON.parse(sesion);
+let usuarioActual;
+
+try {
+    usuarioActual = JSON.parse(sesion);
+} catch(error) {
+    alert("La sesión no es válida. Inicia sesión nuevamente.");
+    sessionStorage.removeItem("social_world_usuario");
+    window.location.href = "login.html";
+    return;
+}
 
 const parametros = new URLSearchParams(window.location.search);
 const usuarioSolicitado = parametros.get("usuario");
@@ -176,60 +200,118 @@ const usuarioSolicitado = parametros.get("usuario");
 const identificador = usuarioSolicitado || usuarioActual.usuario;
 const esMiPerfil = identificador === usuarioActual.usuario;
 
+if (!usuarioActual.id || !usuarioActual.usuario) {
+    alert("No se encontraron los datos de tu cuenta. Cierra sesión e inicia sesión nuevamente.");
+    return;
+}
+
+// =====================================
+// ALMACENAMIENTO LOCAL
+// =====================================
+
 const clavePerfil = "social_world_perfiles";
 const clavePublicaciones = "social_world_publicaciones";
 const claveSeguidores = "social_world_seguidores";
 const claveAmistades = "social_world_amistades";
 const claveCuentas = "social_world_cuentas";
 
-let perfiles = JSON.parse(localStorage.getItem(clavePerfil) || "{}");
-let publicaciones = JSON.parse(localStorage.getItem(clavePublicaciones) || "{}");
+function leerLocal(clave, valorPredeterminado) {
+    try {
+        const resultado = JSON.parse(localStorage.getItem(clave));
+        return resultado ?? valorPredeterminado;
+    } catch(error) {
+        return valorPredeterminado;
+    }
+}
 
-const cuentas = JSON.parse(localStorage.getItem(claveCuentas) || "[]");
+let perfiles = leerLocal(clavePerfil, {});
+let publicaciones = leerLocal(clavePublicaciones, {});
+let cuentaVisitada = null;
+let perfil = null;
+let idPerfilVisitado = null;
 
+// =====================================
+// BUSCAR PERFIL EN SUPABASE
+// =====================================
 
-const cuentaVisitada = cuentas.find(cuenta =>
-    (cuenta.usuario || cuenta.username) === identificador
-) || (esMiPerfil ? {
-    usuario: usuarioActual.usuario,
-    nombre: usuarioActual.nombre || "Juan David"
-} : null);
+try {
+    if (esMiPerfil) {
+        idPerfilVisitado = usuarioActual.id;
+    } else {
+        const { data, error } = await clientePerfilSupabase
+            .from("perfiles")
+            .select("id, usuario, nombre, foto_url, descripcion")
+            .eq("usuario", identificador)
+            .maybeSingle();
+
+        if (error) {
+            console.error("Error buscando perfil:", error);
+        }
+
+        if (data) {
+            idPerfilVisitado = data.id;
+            cuentaVisitada = data;
+        }
+    }
+} catch(error) {
+    console.error("Error al consultar el perfil:", error);
+}
+
+// =====================================
+// DATOS DEL PERFIL
+// =====================================
+
+const cuentas = leerLocal(claveCuentas, []);
+
+if (!cuentaVisitada) {
+    cuentaVisitada = cuentas.find(cuenta =>
+        (cuenta.usuario || cuenta.username) === identificador
+    ) || (esMiPerfil ? {
+        usuario: usuarioActual.usuario,
+        nombre: usuarioActual.nombre || "Usuario"
+    } : null);
+}
 
 if (!cuentaVisitada) {
     document.querySelector("main").innerHTML =
         '<section class="tarjeta vacio"><h2>Perfil no encontrado</h2><p>Esta cuenta no existe en SOCIAL WORLD.</p><br><a href="index.html">Volver al inicio</a></section>';
-    throw new Error("Cuenta no encontrada");
+    return;
 }
 
-let perfil = esMiPerfil ? {
-    nombre: usuarioActual.nombre || cuentaVisitada.nombre || identificador,
-    descripcion: usuarioActual.descripcion || "¡Hola! Estoy en SOCIAL WORLD.",
-    foto: usuarioActual.foto_url || ""
-} : (perfiles[identificador] || {
-    nombre: cuentaVisitada.nombre || identificador,
-    descripcion: "¡Hola! Estoy en SOCIAL WORLD.",
-    foto: ""
-});
+if (esMiPerfil) {
+    perfil = {
+        nombre: usuarioActual.nombre || cuentaVisitada.nombre || identificador,
+        descripcion: usuarioActual.descripcion || "¡Hola! Estoy en SOCIAL WORLD.",
+        foto: usuarioActual.foto_url || ""
+    };
+} else {
+    perfil = {
+        nombre: cuentaVisitada.nombre || identificador,
+        descripcion: cuentaVisitada.descripcion || "¡Hola! Estoy en SOCIAL WORLD.",
+        foto: cuentaVisitada.foto_url || ""
+    };
+}
 
+if (perfiles[identificador]) {
+    perfil.nombre = perfil.nombre || perfiles[identificador].nombre;
+    perfil.descripcion = perfil.descripcion || perfiles[identificador].descripcion;
+    perfil.foto = perfil.foto || perfiles[identificador].foto;
+}
+
+// =====================================
+// SEGUIDORES Y AMISTADES
+// =====================================
 
 function obtenerSeguidores() {
-    try {
-        const datos = JSON.parse(localStorage.getItem(claveSeguidores));
-        return Array.isArray(datos) ? datos : [];
-    } catch(error) {
-        return [];
-    }
+    const datos = leerLocal(claveSeguidores, []);
+    return Array.isArray(datos) ? datos : [];
 }
 
 function obtenerAmistades() {
-    try {
-        return JSON.parse(localStorage.getItem(claveAmistades)) || {
-            solicitudes: [],
-            amigos: []
-        };
-    } catch(error) {
-        return {solicitudes: [], amigos: []};
-    }
+    return leerLocal(claveAmistades, {
+        solicitudes: [],
+        amigos: []
+    });
 }
 
 function guardarDatos() {
@@ -237,6 +319,15 @@ function guardarDatos() {
 
     perfiles[identificador] = perfil;
     localStorage.setItem(clavePerfil, JSON.stringify(perfiles));
+
+    usuarioActual.nombre = perfil.nombre;
+    usuarioActual.descripcion = perfil.descripcion;
+    usuarioActual.foto_url = perfil.foto;
+
+    sessionStorage.setItem(
+        "social_world_usuario",
+        JSON.stringify(usuarioActual)
+    );
 }
 
 function contarSeguidores(usuario) {
@@ -253,8 +344,9 @@ function contarSiguiendo(usuario) {
 
 function contarAmigos(usuario) {
     const datos = obtenerAmistades();
+    const amigos = datos.amigos || [];
 
-    return datos.amigos.filter(amigo =>
+    return amigos.filter(amigo =>
         amigo.usuario1 === usuario ||
         amigo.usuario2 === usuario
     ).length;
@@ -271,6 +363,10 @@ function actualizarEstadisticas() {
         contarAmigos(identificador);
 }
 
+// =====================================
+// MOSTRAR PERFIL
+// =====================================
+
 function mostrarPerfil() {
     document.getElementById("nombre").textContent = perfil.nombre;
     document.getElementById("usuario").textContent = "@" + identificador;
@@ -279,7 +375,7 @@ function mostrarPerfil() {
     const correo = document.getElementById("correo");
 
     if (esMiPerfil) {
-        correo.textContent = "✉️ " + usuarioActual.correo;
+        correo.textContent = "✉️ " + (usuarioActual.correo || "");
     } else {
         correo.textContent = "";
     }
@@ -303,6 +399,10 @@ function mostrarPerfil() {
 
     actualizarEstadisticas();
 }
+
+// =====================================
+// MOSTRAR SEGUIDORES Y SIGUIENDO
+// =====================================
 
 function mostrarListaPersonas(tipo) {
     const panel = document.getElementById("panelPersonas");
@@ -345,8 +445,8 @@ function mostrarListaPersonas(tipo) {
         persona.className = "persona";
 
         const informacion = document.createElement("div");
-
         const enlace = document.createElement("a");
+
         enlace.href = "perfil.html?usuario=" + encodeURIComponent(usuario);
 
         const nombre = document.createElement("strong");
@@ -371,21 +471,25 @@ document.getElementById("abrirSiguiendo").addEventListener("click", () => {
     mostrarListaPersonas("siguiendo");
 });
 
+// =====================================
+// EDITAR PERFIL
+// =====================================
+
 if (!esMiPerfil) {
     document.getElementById("botonEditar").hidden = true;
     document.getElementById("botonSeguir").hidden = false;
     document.getElementById("botonAmigo").hidden = false;
     document.getElementById("botonMensaje").hidden = false;
+    document.getElementById("crearPublicacion").hidden = true;
+
+    document.getElementById("tituloPublicaciones").textContent =
+        "Publicaciones de @" + identificador;
 
     document.getElementById("botonMensaje").addEventListener("click", () => {
         window.location.href = "mensajes.html?usuario=" +
             encodeURIComponent(identificador);
     });
 
-    document.getElementById("crearPublicacion").hidden = true;
-
-    document.getElementById("tituloPublicaciones").textContent =
-        "Publicaciones de @" + identificador;
 } else {
     document.getElementById("botonEditar").addEventListener("click", () => {
         document.getElementById("editor").hidden = false;
@@ -402,120 +506,72 @@ if (!esMiPerfil) {
         const nombre = document.getElementById("nuevoNombre").value.trim();
         const descripcion = document.getElementById("nuevaDescripcion").value.trim();
         const archivo = document.getElementById("nuevaFoto").files[0];
+        const mensaje = document.getElementById("mensaje");
+        const boton = document.getElementById("guardarPerfil");
 
         if (!nombre) {
-            document.getElementById("mensaje").textContent = "Escribe tu nombre.";
+            mensaje.textContent = "Escribe tu nombre.";
             return;
         }
 
-        if (archivo) {
-            if (!archivo.type.startsWith("image/")) {
-                document.getElementById("mensaje").textContent = "Selecciona una imagen.";
-                return;
-            }
+        boton.disabled = true;
 
-            if (archivo.size > 2 * 1024 * 1024) {
-                document.getElementById("mensaje").textContent =
-                    "La imagen debe pesar menos de 2 MB.";
-                return;
-            }
+        try {
+            if (archivo) {
+                if (!archivo.type.startsWith("image/")) {
+                    mensaje.textContent = "Selecciona una imagen.";
+                    return;
+                }
 
-            try {
+                if (archivo.size > 2 * 1024 * 1024) {
+                    mensaje.textContent = "La imagen debe pesar menos de 2 MB.";
+                    return;
+                }
+
                 perfil.foto = await new Promise((resolve, reject) => {
                     const lector = new FileReader();
                     lector.onload = () => resolve(lector.result);
                     lector.onerror = reject;
                     lector.readAsDataURL(archivo);
                 });
-            } catch(error) {
-                document.getElementById("mensaje").textContent =
-                    "No se pudo cargar la foto.";
-                return;
             }
+
+            perfil.nombre = nombre;
+            perfil.descripcion = descripcion || "¡Hola! Estoy en SOCIAL WORLD.";
+
+            guardarDatos();
+
+            // Actualizar también el nombre y descripción en Supabase
+            const { error } = await clientePerfilSupabase
+                .from("perfiles")
+                .update({
+                    nombre: perfil.nombre,
+                    descripcion: perfil.descripcion
+                })
+                .eq("id", usuarioActual.id);
+
+            if (error) {
+                console.error("Error actualizando perfil en Supabase:", error);
+                mensaje.textContent = "Perfil guardado localmente. No se pudo actualizar Supabase.";
+            } else {
+                mensaje.textContent = "¡Perfil actualizado correctamente!";
+            }
+
+            mostrarPerfil();
+            document.getElementById("editor").hidden = true;
+            document.getElementById("nuevaFoto").value = "";
+
+        } catch(error) {
+            console.error(error);
+            mensaje.textContent = "No se pudieron guardar los cambios.";
+        } finally {
+            boton.disabled = false;
         }
-
-        perfil.nombre = nombre;
-        perfil.descripcion = descripcion || "¡Hola! Estoy en SOCIAL WORLD.";
-
-        guardarDatos();
-        mostrarPerfil();
-
-        document.getElementById("editor").hidden = true;
-        document.getElementById("nuevaFoto").value = "";
-    });
-
-  
-document.getElementById("publicar").addEventListener("click", async () => {
-    const campo = document.getElementById("textoPublicacion");
-    const texto = campo.value.trim();
-
-    if (!texto) {
-        alert("Escribe algo antes de publicar.");
-        return;
-    }
-
-    if (!usuarioActual.id) {
-        alert("No se encontró el ID de tu cuenta. Cierra sesión e inicia sesión nuevamente.");
-        return;
-    }
-
-    const boton = document.getElementById("publicar");
-    boton.disabled = true;
-
-    try {
-        const { data, error } = await clientePerfilSupabase
-            .from("publicaciones")
-            .insert({
-                usuario_id: usuarioActual.id,
-                contenido: texto
-            })
-            .select()
-            .single();
-
-        if (error) {
-            console.error("Error al publicar:", error);
-            alert("No se pudo publicar: " + error.message);
-            return;
-        }
-
-        if (!publicaciones[identificador]) {
-            publicaciones[identificador] = [];
-        }
-
-        publicaciones[identificador].unshift({
-            id: data.id,
-            texto: data.contenido,
-            fecha: data.creado_en || new Date().toLocaleString("es-PE")
-        });
-
-        localStorage.setItem(
-            clavePublicaciones,
-            JSON.stringify(publicaciones)
-        );
-
-        campo.value = "";
-        mostrarPublicaciones();
-
-        alert("¡Publicación guardada en Supabase!");
-
-    } catch (error) {
-        console.error(error);
-        alert("Ocurrió un error al publicar.");
-    } finally {
-        boton.disabled = false;
-    }
-});
-
-
-        localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
-
-        campo.value = "";
-        mostrarPublicaciones();
     });
 }
 
 // =====================================
-// BOTONES DE SEGUIR Y AGREGAR AMIGO
+// SEGUIR Y AGREGAR AMIGO
 // =====================================
 
 const botonSeguir = document.getElementById("botonSeguir");
@@ -577,7 +633,6 @@ function actualizarBotonesRelacion() {
     }
 }
 
-// SEGUIR Y DEJAR DE SEGUIR
 botonSeguir.addEventListener("click", () => {
     if (esMiPerfil) return;
 
@@ -606,7 +661,6 @@ botonSeguir.addEventListener("click", () => {
     actualizarBotonesRelacion();
 });
 
-// AGREGAR AMIGO
 botonAmigo.addEventListener("click", () => {
     if (esMiPerfil) return;
 
@@ -657,20 +711,10 @@ botonAmigo.addEventListener("click", () => {
 
     guardarAmistades(amistades);
 
-    // Crear notificación para la persona que recibe la solicitud
     const claveNotificaciones = "social_world_notificaciones";
+    let notificaciones = leerLocal(claveNotificaciones, []);
 
-    let notificaciones = [];
-
-    try {
-        notificaciones = JSON.parse(
-            localStorage.getItem(claveNotificaciones) || "[]"
-        );
-
-        if (!Array.isArray(notificaciones)) {
-            notificaciones = [];
-        }
-    } catch(error) {
+    if (!Array.isArray(notificaciones)) {
         notificaciones = [];
     }
 
@@ -684,28 +728,131 @@ botonAmigo.addEventListener("click", () => {
         leida: false
     });
 
-    localStorage.setItem(
-        claveNotificaciones,
-        JSON.stringify(notificaciones)
-    );
+    localStorage.setItem(claveNotificaciones, JSON.stringify(notificaciones));
 
     actualizarBotonesRelacion();
-
     alert("¡Solicitud de amistad enviada!");
 });
 
-// Actualizar los botones al abrir un perfil público
 if (!esMiPerfil) {
     actualizarBotonesRelacion();
 }
 
-function obtenerPublicaciones() {
-    return publicaciones[identificador] || [];
+// =====================================
+// PUBLICACIONES: CARGAR DESDE SUPABASE
+// =====================================
+
+let publicacionesActuales = [];
+
+async function cargarPublicaciones() {
+    const lista = document.getElementById("listaPublicaciones");
+
+    lista.innerHTML = '<div class="vacio">Cargando publicaciones...</div>';
+
+    try {
+        let idUsuario = idPerfilVisitado;
+
+        if (!idUsuario && esMiPerfil) {
+            idUsuario = usuarioActual.id;
+        }
+
+        if (!idUsuario) {
+            lista.innerHTML = '<div class="vacio">No se encontró la cuenta de este usuario.</div>';
+            return;
+        }
+
+        const { data, error } = await clientePerfilSupabase
+            .from("publicaciones")
+            .select("*")
+            .eq("usuario_id", idUsuario)
+            .order("creado_en", { ascending: false });
+
+        if (error) {
+            console.error("Error cargando publicaciones:", error);
+            lista.innerHTML = '<div class="vacio">No se pudieron cargar las publicaciones: ' +
+                error.message + '</div>';
+            return;
+        }
+
+        publicacionesActuales = (data || []).map(item => ({
+            id: item.id,
+            texto: item.contenido,
+            fecha: item.creado_en
+                ? new Date(item.creado_en).toLocaleString("es-PE")
+                : "Fecha no disponible"
+        }));
+
+        publicaciones[identificador] = publicacionesActuales;
+        localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
+
+        mostrarPublicaciones();
+
+    } catch(error) {
+        console.error("Error inesperado al cargar publicaciones:", error);
+        lista.innerHTML = '<div class="vacio">Ocurrió un error al cargar las publicaciones.</div>';
+    }
 }
+
+// =====================================
+// PUBLICAR EN SUPABASE
+// =====================================
+
+document.getElementById("publicar").addEventListener("click", async () => {
+    const campo = document.getElementById("textoPublicacion");
+    const texto = campo.value.trim();
+    const boton = document.getElementById("publicar");
+
+    if (!texto) {
+        alert("Escribe algo antes de publicar.");
+        return;
+    }
+
+    if (!usuarioActual.id) {
+        alert("No se encontró el ID de tu cuenta. Cierra sesión e inicia sesión nuevamente.");
+        return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Publicando...";
+
+    try {
+        const { data, error } = await clientePerfilSupabase
+            .from("publicaciones")
+            .insert({
+                usuario_id: usuarioActual.id,
+                contenido: texto
+            })
+            .select()
+            .single();
+
+        if (error) {
+            console.error("Error al publicar:", error);
+            alert("No se pudo publicar: " + error.message);
+            return;
+        }
+
+        campo.value = "";
+
+        await cargarPublicaciones();
+
+        alert("¡Publicación guardada en Supabase!");
+
+    } catch(error) {
+        console.error("Error inesperado:", error);
+        alert("Ocurrió un error al publicar.");
+    } finally {
+        boton.disabled = false;
+        boton.textContent = "Publicar";
+    }
+});
+
+// =====================================
+// MOSTRAR PUBLICACIONES
+// =====================================
 
 function mostrarPublicaciones() {
     const lista = document.getElementById("listaPublicaciones");
-    const misPublicaciones = obtenerPublicaciones();
+    const misPublicaciones = publicacionesActuales;
 
     document.getElementById("totalPublicaciones").textContent =
         misPublicaciones.length;
@@ -741,14 +888,36 @@ function mostrarPublicaciones() {
             eliminar.className = "rojo";
             eliminar.textContent = "Eliminar publicación";
 
-            eliminar.addEventListener("click", () => {
+            eliminar.addEventListener("click", async () => {
                 if (!confirm("¿Quieres eliminar esta publicación?")) return;
 
-                publicaciones[identificador] =
-                    obtenerPublicaciones().filter(p => p.id !== publicacion.id);
+                eliminar.disabled = true;
+                eliminar.textContent = "Eliminando...";
 
-                localStorage.setItem(clavePublicaciones, JSON.stringify(publicaciones));
-                mostrarPublicaciones();
+                try {
+                    const { error } = await clientePerfilSupabase
+                        .from("publicaciones")
+                        .delete()
+                        .eq("id", publicacion.id)
+                        .eq("usuario_id", usuarioActual.id);
+
+                    if (error) {
+                        console.error("Error eliminando publicación:", error);
+                        alert("No se pudo eliminar: " + error.message);
+                        eliminar.disabled = false;
+                        eliminar.textContent = "Eliminar publicación";
+                        return;
+                    }
+
+                    await cargarPublicaciones();
+                    alert("Publicación eliminada.");
+
+                } catch(error) {
+                    console.error(error);
+                    alert("Ocurrió un error al eliminar la publicación.");
+                    eliminar.disabled = false;
+                    eliminar.textContent = "Eliminar publicación";
+                }
             });
 
             tarjeta.appendChild(eliminar);
@@ -757,6 +926,10 @@ function mostrarPublicaciones() {
         lista.appendChild(tarjeta);
     });
 }
+
+// =====================================
+// CERRAR SESIÓN
+// =====================================
 
 document.getElementById("salir").addEventListener("click", evento => {
     evento.preventDefault();
@@ -767,9 +940,16 @@ document.getElementById("salir").addEventListener("click", evento => {
     }
 });
 
+// =====================================
+// INICIAR PERFIL Y PUBLICACIONES
+// =====================================
+
 mostrarPerfil();
-mostrarPublicaciones();
+await cargarPublicaciones();
+
+})();
 </script>
 
 </body>
 </html>
+
