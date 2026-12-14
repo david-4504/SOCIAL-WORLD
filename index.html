@@ -2332,6 +2332,63 @@ mostrarHistorias();
     );
 
     console.log("SOCIAL WORLD: conexión preparada con Supabase");
+    
+(async function cargarPerfilPublico() {
+    try {
+        const { data: perfil, error } = await clienteSupabase
+            .from("perfiles")
+            .select("nombre, usuario, foto_url, descripcion")
+            .eq("usuario", "juandavid")
+            .maybeSingle();
+
+        if (error) {
+            console.error("Error al cargar el perfil público:", error);
+            return;
+        }
+
+        if (!perfil) {
+            console.warn("No se encontró el perfil juandavid en Supabase.");
+            return;
+        }
+
+        const nombre = perfil.nombre || "Juan David";
+
+        const nombreElemento = document.querySelector(".profile-name");
+        const usuarioElemento = document.querySelector(".profile-description");
+        const avatar = document.querySelector(".profile-avatar");
+        const encabezado = document.querySelector(".header-profile");
+
+        if (nombreElemento) {
+            nombreElemento.textContent = nombre;
+        }
+
+        if (usuarioElemento) {
+            usuarioElemento.textContent = "@" + perfil.usuario;
+        }
+
+        if (encabezado) {
+            encabezado.textContent = nombre + " 👤";
+        }
+
+        if (avatar) {
+            avatar.replaceChildren();
+
+            if (perfil.foto_url) {
+                const imagen = document.createElement("img");
+                imagen.src = perfil.foto_url;
+                imagen.alt = "Foto de perfil de Juan David";
+                avatar.appendChild(imagen);
+            } else {
+                avatar.textContent = nombre.charAt(0).toUpperCase();
+            }
+        }
+
+        console.log("Perfil público cargado correctamente.");
+    } catch (error) {
+        console.error("No se pudo cargar el perfil público:", error);
+    }
+})();
+
 </script>
 </body>
 </html>
