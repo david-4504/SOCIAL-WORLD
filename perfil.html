@@ -171,38 +171,48 @@ const clientePerfilSupabase = window.supabase.createClient(
     SUPABASE_ANON_KEY
 );
 
+
 // =====================================
 // SESIÓN DEL USUARIO
 // =====================================
 
+// Permitir entrar al perfil público sin iniciar sesión.
 const sesion = sessionStorage.getItem("social_world_usuario");
+let usuarioActual = null;
 
-if (!sesion) {
-    alert("Debes iniciar sesión primero.");
-    window.location.href = "login.html";
-    return;
+if (sesion) {
+    try {
+        const datosSesion = JSON.parse(sesion);
+
+        if (datosSesion && datosSesion.id && datosSesion.usuario) {
+            usuarioActual = datosSesion;
+        }
+    } catch (error) {
+        console.warn("Sesión no válida. Se mostrará el perfil público.");
+    }
 }
 
-let usuarioActual;
-
-try {
-    usuarioActual = JSON.parse(sesion);
-} catch(error) {
-    alert("La sesión no es válida. Inicia sesión nuevamente.");
-    sessionStorage.removeItem("social_world_usuario");
-    window.location.href = "login.html";
-    return;
-}
+// Detectar si la persona está visitando como público.
+const visitantePublico = !usuarioActual;
 
 const parametros = new URLSearchParams(window.location.search);
 const usuarioSolicitado = parametros.get("usuario");
 
-const identificador = usuarioSolicitado || usuarioActual.usuario;
-const esMiPerfil = identificador === usuarioActual.usuario;
+// Si no hay sesión, mostrar el perfil público de Juan David.
+const identificador = usuarioSolicitado ||
+    (usuarioActual ? usuarioActual.usuario : "juandavid");
 
-if (!usuarioActual.id || !usuarioActual.usuario) {
-    alert("No se encontraron los datos de tu cuenta. Cierra sesión e inicia sesión nuevamente.");
-    return;
+const esMiPerfil = Boolean(
+    usuarioActual && identificador === usuarioActual.usuario
+);
+
+// Evitar errores cuando no existe una sesión.
+if (!usuarioActual) {
+    usuarioActual = {
+        id: null,
+        usuario: "",
+        nombre: ""
+    };
 }
 
 // =====================================
