@@ -1076,6 +1076,7 @@ async function eliminarMusica(id) {
 
 /* PUBLICAR TEXTO, FOTOGRAFIAS Y VIDEOS CON SUPABASE */
 
+
 async function publishPost() {
     if (!sesion) {
         alert("Inicia sesión para publicar.");
@@ -1102,106 +1103,83 @@ async function publishPost() {
         return;
     }
 
-    let imagen = "";
-    let videoId = "";
-    let idSupabase = null;
+    const boton = document.querySelector(".publish-button");
+    boton.disabled = true;
 
-    if (archivoImagen) {
-        try {
-            imagen = await prepararImagen(archivoImagen);
-        } catch (error) {
-            alert(error.message);
-            return;
-        }
-    }
-
-    if (archivoVideo) {
-        if (!archivoVideo.type.startsWith("video/")) {
-            alert("Selecciona un archivo de video válido.");
-            return;
-        }
-
-        if (archivoVideo.size > 5 * 1024 * 1024) {
-            alert("El video no puede superar los 5 MB.");
-            return;
-        }
-
-        videoId = "video_" + Date.now();
-
-        try {
-            await guardarVideo(videoId, archivoVideo);
-        } catch (error) {
-            alert("No se pudo guardar el video.");
-            console.error(error);
-            return;
-        }
-    }
-
-    // Las publicaciones solo de texto se guardan también en Supabase.
-    if (!archivoImagen && !archivoVideo && contenido) {
-        try {
-            const { data: resultadoSesion, error: errorSesion } =
-                await window.clienteSupabase.auth.getUser();
-
-            if (errorSesion || !resultadoSesion.user) {
-                alert("Tu sesión de Supabase no está activa. Inicia sesión nuevamente.");
-                return;
-            }
-
+    try {
+        // Las publicaciones de solo texto se guardan en Supabase.
+        if (!archivoImagen && !archivoVideo) {
             const { data, error } = await window.clienteSupabase
                 .from("publicaciones")
                 .insert({
-                    usuario_id: resultadoSesion.user.id,
+                    usuario_id: usuario.id,
                     contenido: contenido
                 })
-                .select("id")
+                .select()
                 .single();
 
-            if (error) {
-                console.error("Error al publicar en Supabase:", error);
-                alert("No se pudo guardar la publicación en Supabase: " + error.message);
-                return;
+            if (error) throw error;
+
+            console.log("PUBLICACIÓN GUARDADA:", data);
+
+        } else {
+            // Las publicaciones con archivos siguen guardándose
+            // localmente hasta conectar Supabase Storage.
+            let imagen = "";
+            let videoId = "";
+
+            if (archivoImagen) {
+                imagen = await prepararImagen(archivoImagen);
             }
 
-            idSupabase = data.id;
+            if (archivoVideo) {
+                if (!archivoVideo.type.startsWith("video/")) {
+                    throw new Error("Selecciona un video válido.");
+                }
 
-        } catch (error) {
-            console.error(error);
-            alert("Ocurrió un error al conectar con Supabase.");
-            return;
+                if (archivoVideo.size > 5 * 1024 * 1024) {
+                    throw new Error("El video no puede superar los 5 MB.");
+                }
+
+                videoId = "video_" + Date.now();
+                await guardarVideo(videoId, archivoVideo);
+            }
+
+            const publicaciones = obtenerDatos(publicacionesKey);
+
+            if (!Array.isArray(publicaciones[usuario.usuario])) {
+                publicaciones[usuario.usuario] = [];
+            }
+
+            publicaciones[usuario.usuario].unshift({
+                id: Date.now(),
+                texto: contenido,
+                imagen: imagen,
+                videoId: videoId,
+                fecha: new Date().toLocaleString("es-PE")
+            });
+
+            if (!guardarDatos(publicacionesKey, publicaciones)) {
+                return;
+            }
         }
+
+        input.value = "";
+        selectorImagen.value = "";
+        selectorVideo.value = "";
+
+        await mostrarPublicaciones();
+
+        alert("¡Tu publicación se ha realizado correctamente!");
+
+    } catch (error) {
+        console.error("ERROR AL PUBLICAR:", error);
+        alert("No se pudo publicar: " + error.message);
+    } finally {
+        boton.disabled = false;
     }
-
-    // Conservamos el almacenamiento actual para que el muro siga funcionando.
-    const publicaciones = obtenerDatos(publicacionesKey);
-
-    if (!Array.isArray(publicaciones[usuario.usuario])) {
-        publicaciones[usuario.usuario] = [];
-    }
-
-    publicaciones[usuario.usuario].unshift({
-        id: idSupabase || Date.now(),
-        idSupabase: idSupabase,
-        texto: contenido,
-        imagen: imagen,
-        videoId: videoId,
-        fecha: new Date().toLocaleString("es-PE")
-    });
-
-    if (!guardarDatos(publicacionesKey, publicaciones)) return;
-
-    input.value = "";
-    selectorImagen.value = "";
-    selectorVideo.value = "";
-
-    await mostrarPublicaciones();
-
-    alert(
-        idSupabase
-            ? "¡Publicación guardada en Supabase correctamente!"
-            : "¡Tu publicación se ha realizado correctamente!"
-    );
 }
+
 /* HISTORIAS */
 
 function obtenerHistorias() {
