@@ -804,6 +804,36 @@ if (window.supabase && typeof SUPABASE_URL !== "undefined" &&
 
 const sesion = sessionStorage.getItem("social_world_usuario");
 
+// Modo público de demostración: el visitante publica como @juandavid.
+const URL_FUNCION_DEMO = SUPABASE_URL + "/functions/v1/social-world-demo";
+const USUARIO_DEMO = "juandavid";
+const ID_PERFIL_DEMO = "c871e8fe-41e0-4ae9-806d-679538912ab7";
+
+async function llamarFuncionDemo(metodo, datos = null, accion = null) {
+    let url = URL_FUNCION_DEMO;
+    if (metodo === "GET" && accion) {
+        url += "?accion=" + encodeURIComponent(accion);
+    }
+    const opciones = {
+        method: metodo,
+        headers: {
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY
+        }
+    };
+    if (datos !== null) {
+        opciones.headers["Content-Type"] = "application/json";
+        opciones.body = JSON.stringify(datos);
+    }
+    const respuesta = await fetch(url, opciones);
+    let resultado = {};
+    try { resultado = await respuesta.json(); } catch (error) {}
+    if (!respuesta.ok || resultado.error) {
+        throw new Error(resultado.error || ("Error HTTP " + respuesta.status));
+    }
+    return resultado;
+}
+
 const publicacionesKey = "social_world_publicaciones";
 const perfilesKey = "social_world_perfiles";
 const likesKey = "social_world_me_gusta";
@@ -832,6 +862,10 @@ function guardarDatos(clave, datos) {
 
 function obtenerPerfil(usuario) {
     const perfiles = obtenerDatos(perfilesKey);
+
+    if (String(usuario).toLowerCase() === USUARIO_DEMO) {
+        return perfiles[usuario] || { nombre: "Juan David", foto: "" };
+    }
 
     return perfiles[usuario] || {
         nombre: usuario,
@@ -1074,17 +1108,7 @@ async function eliminarMusica(id) {
 }
 /* PUBLICAR TEXTO, FOTOGRAFIAS Y VIDEOS */
 
-/* PUBLICAR TEXTO, FOTOGRAFIAS Y VIDEOS CON SUPABASE */
-
-
 async function publishPost() {
-    if (!sesion) {
-        alert("Inicia sesión para publicar.");
-        window.location.href = "login.html";
-        return;
-    }
-
-    const usuario = JSON.parse(sesion);
     const input = document.getElementById("postInput");
     const selectorImagen = document.getElementById("postImage");
     const selectorVideo = document.getElementById("postVideo");
@@ -1103,81 +1127,93 @@ async function publishPost() {
         return;
     }
 
-    const boton = document.querySelector(".publish-button");
-    boton.disabled = true;
-
-    try {
-        // Las publicaciones de solo texto se guardan en Supabase.
-        if (!archivoImagen && !archivoVideo) {
-            const { data, error } = await window.clienteSupabase
-                .from("publicaciones")
-                .insert({
-                    usuario_id: usuario.id,
-                    contenido: contenido
-                })
-                .select()
-                .single();
-
-            if (error) throw error;
-
-            console.log("PUBLICACIÓN GUARDADA:", data);
-
-        } else {
-            // Las publicaciones con archivos siguen guardándose
-            // localmente hasta conectar Supabase Storage.
-            let imagen = "";
-            let videoId = "";
-
-            if (archivoImagen) {
-                imagen = await prepararImagen(archivoImagen);
-            }
-
-            if (archivoVideo) {
-                if (!archivoVideo.type.startsWith("video/")) {
-                    throw new Error("Selecciona un video válido.");
-                }
-
-                if (archivoVideo.size > 5 * 1024 * 1024) {
-                    throw new Error("El video no puede superar los 5 MB.");
-                }
-
-                videoId = "video_" + Date.now();
-                await guardarVideo(videoId, archivoVideo);
-            }
-
-            const publicaciones = obtenerDatos(publicacionesKey);
-
-            if (!Array.isArray(publicaciones[usuario.usuario])) {
-                publicaciones[usuario.usuario] = [];
-            }
-
-            publicaciones[usuario.usuario].unshift({
-                id: Date.now(),
-                texto: contenido,
-                imagen: imagen,
-                videoId: videoId,
-                fecha: new Date().toLocaleString("es-PE")
+    // Los visitantes pueden publicar texto en la cuenta pública Juan David.
+    // Fotos y videos siguen requiriendo una sesión por ahora.
+    if (!sesion) {
+        if (archivoImagen || archivoVideo) {
+            alert("En la demostración pública, por ahora solo se pueden publicar textos.");
+            return;
+        }
+        const boton = document.querySelector(".publish-button");
+        boton.disabled = true;
+        boton.textContent = "Publicando...";
+        try {
+            await llamarFuncionDemo("POST", {
+                accion: "crear_publicacion",
+                contenido: contenido
             });
+            input.value = "";
+            await mostrarPublicaciones();
+            alert("¡Publicación compartida en SOCIAL WORLD!");
+        } catch (error) {
+            console.error("Error al publicar en modo demo:", error);
+            alert("No se pudo publicar: " + error.message);
+        } finally {
+            boton.disabled = false;
+            boton.textContent = "🌎 Publicar";
+        }
+        return;
+    }
 
-            if (!guardarDatos(publicacionesKey, publicaciones)) {
-                return;
-            }
+    const usuario = JSON.parse(sesion);
+
+    let imagen = "";
+    let videoId = "";
+
+    if (archivoImagen) {
+        try {
+            imagen = await prepararImagen(archivoImagen);
+        } catch (error) {
+            alert(error.message);
+            return;
+        }
+    }
+
+    if (archivoVideo) {
+        if (!archivoVideo.type.startsWith("video/")) {
+            alert("Selecciona un archivo de video válido.");
+            return;
         }
 
-        input.value = "";
-        selectorImagen.value = "";
-        selectorVideo.value = "";
+        if (archivoVideo.size > 5 * 1024 * 1024) {
+            alert("El video no puede superar los 5 MB.");
+            return;
+        }
 
-        await mostrarPublicaciones();
+        videoId = "video_" + Date.now();
 
-        alert("¡Tu publicación se ha realizado correctamente!");
-
-    } catch (error) {
-        console.error("ERROR AL PUBLICAR:", error);
-        alert("No se pudo publicar: " + error.message);
-    } finally {
-        boton.disabled = false;
+        try {
+            await guardarVideo(videoId, archivoVideo);
+        } catch (error) {
+            alert("No se pudo guardar el video.");
+            console.error(error);
+            return;
+        }
     }
+
+    const publicaciones = obtenerDatos(publicacionesKey);
+
+    if (!Array.isArray(publicaciones[usuario.usuario])) {
+        publicaciones[usuario.usuario] = [];
+    }
+
+    publicaciones[usuario.usuario].unshift({
+        id: Date.now(),
+        texto: contenido,
+        imagen: imagen,
+        videoId: videoId,
+        fecha: new Date().toLocaleString("es-PE")
+    });
+
+    if (!guardarDatos(publicacionesKey, publicaciones)) return;
+
+    input.value = "";
+    selectorImagen.value = "";
+    selectorVideo.value = "";
+
+    await mostrarPublicaciones();
+
+    alert("¡Tu publicación se ha realizado correctamente!");
 }
 
 /* HISTORIAS */
@@ -1757,161 +1793,48 @@ async function mostrarPublicaciones() {
     const contenedor = document.getElementById("postsContainer");
     const publicaciones = obtenerDatos(publicacionesKey);
     const todas = [];
-    // CARGAR PUBLICACIONES DESDE SUPABASE
-    const idsPublicacionesSupabase = new Set();
 
-    if (window.clienteSupabase) {
-        try {
-            const { data: publicacionesBD, error } =
-                await window.clienteSupabase
-                    .from("publicaciones")
-                    .select("id, usuario_id, contenido, creado_en")
-                    .order("creado_en", { ascending: false });
-
-            if (error) throw error;
-
-            const { data: perfilesBD, error: errorPerfiles } =
-                await window.clienteSupabase
-                    .from("perfiles")
-                    .select("id, usuario, nombre, foto_url");
-
-            const perfilesPorId = new Map();
-
-            if (!errorPerfiles && perfilesBD) {
-                perfilesBD.forEach(perfil => {
-                    perfilesPorId.set(perfil.id, perfil);
-                });
-
-                const perfilesLocales = obtenerDatos(perfilesKey);
-
-                perfilesBD.forEach(perfil => {
-                    if (!perfil.usuario) return;
-
-                    perfilesLocales[perfil.usuario] = {
-                        ...(perfilesLocales[perfil.usuario] || {}),
-                        nombre: perfil.nombre || perfil.usuario,
-                        foto: perfil.foto_url || ""
-                    };
-                });
-
-                guardarDatos(perfilesKey, perfilesLocales);
-            }
-
-            (publicacionesBD || []).forEach(publicacion => {
-                const perfilAutor = perfilesPorId.get(
-                    publicacion.usuario_id
-                );
-
-                const autor = perfilAutor
-                    ? perfilAutor.usuario
-                    : publicacion.usuario_id;
-
-                idsPublicacionesSupabase.add(String(publicacion.id));
-
-                todas.push({
-                    id: Number(publicacion.id),
-                    idSupabase: publicacion.id,
-                    texto: publicacion.contenido || "",
-                    imagen: "",
-                    videoId: "",
-                    fecha: publicacion.creado_en
-                        ? new Date(publicacion.creado_en).toLocaleString("es-PE")
-                        : "",
-                    autor: autor
-                });
-            });
-
-        } catch (error) {
-            console.error(
-                "No se pudieron cargar las publicaciones de Supabase:",
-                error
-            );
-        }
-    }
     Object.keys(publicaciones).forEach(usuario => {
         if (!Array.isArray(publicaciones[usuario])) return;
 
-    publicaciones[usuario].forEach(publicacion => {
-    if (
-        publicacion.idSupabase &&
-        idsPublicacionesSupabase.has(String(publicacion.idSupabase))
-    ) {
-        return;
-    }
+        // La cuenta demo se carga desde Supabase para evitar mezclar copias locales.
+        if (usuario.toLowerCase() === USUARIO_DEMO) return;
 
-    todas.push({
+        publicaciones[usuario].forEach(publicacion => {
+            todas.push({
                 ...publicacion,
                 autor: usuario
             });
         });
     });
 
-    // CARGAR PUBLICACIONES COMPARTIDAS DESDE SUPABASE
-    if (window.clienteSupabase) {
-        const { data: publicacionesBD, error } =
-            await window.clienteSupabase
-                .from("publicaciones")
-                .select("id, usuario_id, contenido, creado_en")
-                .order("creado_en", { ascending: false });
-
-        if (error) {
-            console.error("Error cargando publicaciones:", error);
-        } else {
-            const { data: perfilesBD, error: errorPerfiles } =
-                await window.clienteSupabase
-                    .from("perfiles")
-                    .select("id, usuario, nombre, foto_url");
-
-            if (errorPerfiles) {
-                console.error("Error cargando perfiles:", errorPerfiles);
-            } else {
-                perfilesBD.forEach(perfilBD => {
-                    if (perfilBD.usuario) {
-                        const perfilesLocales = obtenerDatos(perfilesKey);
-
-                        perfilesLocales[perfilBD.usuario] = {
-                            nombre: perfilBD.nombre || perfilBD.usuario,
-                            foto: perfilBD.foto_url || ""
-                        };
-
-                        guardarDatos(perfilesKey, perfilesLocales);
-                    }
-                });
-
-                const perfilesPorId = {};
-                perfilesBD.forEach(perfilBD => {
-                    perfilesPorId[perfilBD.id] = perfilBD;
-                });
-
-                const existentes = new Set(
-                    todas.map(p => String(p.autor) + "_" + String(p.id))
-                );
-
-                publicacionesBD.forEach(publicacionBD => {
-                    const perfilBD = perfilesPorId[publicacionBD.usuario_id];
-
-                    if (!perfilBD || !perfilBD.usuario) return;
-
-                    const clave = perfilBD.usuario + "_" + publicacionBD.id;
-
-                    if (existentes.has(clave)) return;
-
-                    todas.push({
-                        id: publicacionBD.id,
-                        autor: perfilBD.usuario,
-                        texto: publicacionBD.contenido || "",
-                        fecha: publicacionBD.creado_en
-                            ? new Date(publicacionBD.creado_en).toLocaleString("es-PE")
-                            : ""
-                    });
-
-                    existentes.add(clave);
-                });
-            }
-        }
+    try {
+        const respuestaDemo = await llamarFuncionDemo("GET", null, "publicaciones");
+        const remotas = Array.isArray(respuestaDemo.publicaciones)
+            ? respuestaDemo.publicaciones : [];
+        const vistas = new Set();
+        remotas.forEach(publicacion => {
+            const clave = String(publicacion.contenido || "") + "|" + String(publicacion.creado_en || "");
+            if (vistas.has(clave)) return;
+            vistas.add(clave);
+            todas.push({
+                id: Number(publicacion.id) || Date.parse(publicacion.creado_en) || Date.now(),
+                texto: publicacion.contenido || "",
+                imagen: publicacion.imagen_url || "",
+                fecha: publicacion.creado_en
+                    ? new Date(publicacion.creado_en).toLocaleString("es-PE") : "",
+                autor: USUARIO_DEMO
+            });
+        });
+    } catch (error) {
+        console.error("No se pudieron cargar las publicaciones públicas:", error);
     }
 
-    todas.sort((a, b) => b.id - a.id);
+    todas.sort((a, b) => {
+        const fechaA = Date.parse(a.fecha || "") || Number(a.id) || 0;
+        const fechaB = Date.parse(b.fecha || "") || Number(b.id) || 0;
+        return fechaB - fechaA;
+    });
     contenedor.replaceChildren();
 
     if (todas.length === 0) {
@@ -2288,6 +2211,13 @@ async function mostrarPublicaciones() {
 
 /* MOSTRAR PERFIL DEL USUARIO */
 
+if (!sesion) {
+    document.querySelector(".profile-name").textContent = "Juan David";
+    document.querySelector(".profile-description").textContent = "@juandavid";
+    document.querySelector(".profile-avatar").textContent = "J";
+    document.querySelector(".header-profile").textContent = "Mi cuenta 👤";
+}
+
 if (sesion) {
     try {
         const usuario = JSON.parse(sesion);
@@ -2501,5 +2431,3 @@ mostrarHistorias();
 </script>
 </body>
 </html>
-
-
