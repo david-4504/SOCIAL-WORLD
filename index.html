@@ -1497,11 +1497,7 @@ archivoHistoria.addEventListener("change", async function() {
 
     if (!archivo) return;
 
-    if (!sesion) {
-        alert("Primero debes iniciar sesión.");
-        this.value = "";
-        window.location.href = "login.html";
-        return;
+ // Permitir publicar historias en modo visitante de demostración.
     }
 
     if (!archivo.type.startsWith("image/")) {
