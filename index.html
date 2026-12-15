@@ -1846,6 +1846,71 @@ async function mostrarPublicaciones() {
         });
     });
 
+    // CARGAR PUBLICACIONES COMPARTIDAS DESDE SUPABASE
+    if (window.clienteSupabase) {
+        const { data: publicacionesBD, error } =
+            await window.clienteSupabase
+                .from("publicaciones")
+                .select("id, usuario_id, contenido, creado_en")
+                .order("creado_en", { ascending: false });
+
+        if (error) {
+            console.error("Error cargando publicaciones:", error);
+        } else {
+            const { data: perfilesBD, error: errorPerfiles } =
+                await window.clienteSupabase
+                    .from("perfiles")
+                    .select("id, usuario, nombre, foto_url");
+
+            if (errorPerfiles) {
+                console.error("Error cargando perfiles:", errorPerfiles);
+            } else {
+                perfilesBD.forEach(perfilBD => {
+                    if (perfilBD.usuario) {
+                        const perfilesLocales = obtenerDatos(perfilesKey);
+
+                        perfilesLocales[perfilBD.usuario] = {
+                            nombre: perfilBD.nombre || perfilBD.usuario,
+                            foto: perfilBD.foto_url || ""
+                        };
+
+                        guardarDatos(perfilesKey, perfilesLocales);
+                    }
+                });
+
+                const perfilesPorId = {};
+                perfilesBD.forEach(perfilBD => {
+                    perfilesPorId[perfilBD.id] = perfilBD;
+                });
+
+                const existentes = new Set(
+                    todas.map(p => String(p.autor) + "_" + String(p.id))
+                );
+
+                publicacionesBD.forEach(publicacionBD => {
+                    const perfilBD = perfilesPorId[publicacionBD.usuario_id];
+
+                    if (!perfilBD || !perfilBD.usuario) return;
+
+                    const clave = perfilBD.usuario + "_" + publicacionBD.id;
+
+                    if (existentes.has(clave)) return;
+
+                    todas.push({
+                        id: publicacionBD.id,
+                        autor: perfilBD.usuario,
+                        texto: publicacionBD.contenido || "",
+                        fecha: publicacionBD.creado_en
+                            ? new Date(publicacionBD.creado_en).toLocaleString("es-PE")
+                            : ""
+                    });
+
+                    existentes.add(clave);
+                });
+            }
+        }
+    }
+
     todas.sort((a, b) => b.id - a.id);
     contenedor.replaceChildren();
 
