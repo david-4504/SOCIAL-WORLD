@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -221,6 +221,7 @@ function mostrarMensaje(texto, tipo) {
     mensaje.className = "mensaje " + tipo;
 }
 
+// Recuperar contraseña
 document.getElementById("enlaceRecuperar")
 .addEventListener("click", async function(evento) {
 
@@ -267,6 +268,7 @@ document.getElementById("enlaceRecuperar")
     }
 });
 
+// Iniciar sesión
 formulario.addEventListener("submit", async function(evento) {
 
     evento.preventDefault();
@@ -281,63 +283,113 @@ formulario.addEventListener("submit", async function(evento) {
     botonEntrar.textContent = "Conectando...";
 
     try {
+
+        // Comprobar usuario y contraseña
         const { data, error } =
             await clienteSupabase.auth.signInWithPassword({
                 email: correo,
                 password: password
             });
 
-      if (error) {
-    console.error("ERROR DE SUPABASE:", error);
+        if (error) {
+            console.error("ERROR DE SUPABASE:", error);
 
-    mostrarMensaje(
-        "Error de inicio de sesión: " + error.message,
-        "error"
-    );
-    return;
-}
+            mostrarMensaje(
+                "Error de inicio de sesión: " + error.message,
+                "error"
+            );
+            return;
+        }
 
         const usuarioAuth = data.user;
         const metadata = usuarioAuth.user_metadata || {};
 
+        // Buscar el perfil real en Supabase
         const { data: perfil, error: errorPerfil } =
             await clienteSupabase
                 .from("perfiles")
-                .select("nombre, usuario, foto_url, descripcion")
+                .select("id, nombre, usuario, foto_url, descripcion")
                 .eq("id", usuarioAuth.id)
                 .maybeSingle();
 
         if (errorPerfil) {
-            console.warn(errorPerfil.message);
+            console.error("ERROR AL BUSCAR PERFIL:", errorPerfil);
+
+            mostrarMensaje(
+                "No se pudo consultar tu perfil: " + errorPerfil.message,
+                "error"
+            );
+            return;
         }
 
+        if (!perfil) {
+            mostrarMensaje(
+                "Tu cuenta inició sesión, pero no tiene un perfil registrado. Contacta con el administrador.",
+                "error"
+            );
+            return;
+        }
+
+        // Preparar los datos reales del usuario
         const sesion = {
             id: usuarioAuth.id,
-            nombre: perfil?.nombre || metadata.nombre || "",
+            nombre: perfil.nombre || metadata.nombre || "",
             correo: usuarioAuth.email,
-            usuario: perfil?.usuario || metadata.usuarios || "",
-            foto_url: perfil?.foto_url || "",
-            descripcion: perfil?.descripcion || ""
+            usuario: perfil.usuario || metadata.usuario || metadata.usuarios || "",
+            foto_url: perfil.foto_url || "",
+            descripcion: perfil.descripcion || ""
         };
 
+        // Guardar sesión para todas las páginas
         sessionStorage.setItem(
             "social_world_usuario",
             JSON.stringify(sesion)
         );
 
-        window.location.href = "perfil.html";
+        localStorage.setItem(
+            "social_world_usuario",
+            JSON.stringify(sesion)
+        );
+
+        // Guardar también el perfil local
+        const perfiles = JSON.parse(
+            localStorage.getItem("social_world_perfiles") || "{}"
+        );
+
+        perfiles[sesion.usuario] = {
+            nombre: sesion.nombre,
+            foto: sesion.foto_url,
+            descripcion: sesion.descripcion
+        };
+
+        localStorage.setItem(
+            "social_world_perfiles",
+            JSON.stringify(perfiles)
+        );
+
+        console.log("SESIÓN GUARDADA:", sesion);
+
+        // Entrar al inicio de SOCIAL WORLD
+        window.location.href = "index.html";
 
     } catch (error) {
+
+        console.error("ERROR GENERAL:", error);
+
         mostrarMensaje(
-            "Ocurrió un error de conexión. Inténtalo nuevamente.",
+            "Ocurrió un error: " + error.message,
             "error"
         );
+
     } finally {
+
         botonEntrar.disabled = false;
         botonEntrar.textContent = "Entrar a SOCIAL WORLD";
+
     }
 });
 </script>
 
 </body>
 </html>
+```
