@@ -1263,16 +1263,15 @@ function mostrarHistorias() {
         elemento => elemento.remove()
     );
 
-    let usuarioActual = "";
+   let usuarioActual = USUARIO_DEMO;
 
-    if (sesion) {
-        try {
-            usuarioActual = JSON.parse(sesion).usuario || "";
-        } catch (error) {
-            usuarioActual = "";
-        }
+if (sesion) {
+    try {
+        usuarioActual = JSON.parse(sesion).usuario || USUARIO_DEMO;
+    } catch (error) {
+        usuarioActual = USUARIO_DEMO;
     }
-
+}
     vigentes.forEach(historia => {
         const tarjeta = document.createElement("div");
         tarjeta.className = "historia-guardada";
@@ -1641,7 +1640,7 @@ vistaPreviaMusica.addEventListener("timeupdate", function() {
 /* PUBLICAR HISTORIA */
 
 document.getElementById("publicarHistoria").addEventListener("click", async function() {
-    if (!sesion || !imagenHistoriaPendiente) {
+  if (!imagenHistoriaPendiente) {
         alert("Selecciona una fotografía primero.");
         return;
     }
@@ -1670,7 +1669,9 @@ document.getElementById("publicarHistoria").addEventListener("click", async func
     }
 
     try {
-        const usuario = JSON.parse(sesion);
+      const usuario = sesion
+    ? JSON.parse(sesion)
+    : { usuario: USUARIO_DEMO, nombre: "Juan David" };
 
         if (!usuario || !usuario.usuario) {
             throw new Error("Sesión no válida.");
