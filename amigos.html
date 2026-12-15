@@ -416,20 +416,23 @@ if (!sesion) {
  // Acceso de demostración para visitantes
 }
 
-let usuarioActual = null;
+let usuarioActual = {
+    usuario: "juandavid",
+    nombre: "Juan David"
+};
+
 let pestanaActual = "buscar";
 
-try {
-    usuarioActual = JSON.parse(sesion);
-} catch (error) {
-    alert("Tu sesión no es válida. Inicia sesión nuevamente.");
-    window.location.href = "login.html";
+if (sesion) {
+    try {
+        const usuarioGuardado = JSON.parse(sesion);
+        if (usuarioGuardado && usuarioGuardado.usuario) {
+            usuarioActual = usuarioGuardado;
+        }
+    } catch (error) {
+        console.log("Modo visitante de demostración.");
+    }
 }
-
-if (!usuarioActual || !usuarioActual.usuario) {
-    window.location.href = "login.html";
-}
-
 
 function obtenerCuentas() {
     try {
