@@ -1779,12 +1779,89 @@ async function mostrarPublicaciones() {
     const contenedor = document.getElementById("postsContainer");
     const publicaciones = obtenerDatos(publicacionesKey);
     const todas = [];
+    // CARGAR PUBLICACIONES DESDE SUPABASE
+    const idsPublicacionesSupabase = new Set();
 
+    if (window.clienteSupabase) {
+        try {
+            const { data: publicacionesBD, error } =
+                await window.clienteSupabase
+                    .from("publicaciones")
+                    .select("id, usuario_id, contenido, creado_en")
+                    .order("creado_en", { ascending: false });
+
+            if (error) throw error;
+
+            const { data: perfilesBD, error: errorPerfiles } =
+                await window.clienteSupabase
+                    .from("perfiles")
+                    .select("id, usuario, nombre, foto_url");
+
+            const perfilesPorId = new Map();
+
+            if (!errorPerfiles && perfilesBD) {
+                perfilesBD.forEach(perfil => {
+                    perfilesPorId.set(perfil.id, perfil);
+                });
+
+                const perfilesLocales = obtenerDatos(perfilesKey);
+
+                perfilesBD.forEach(perfil => {
+                    if (!perfil.usuario) return;
+
+                    perfilesLocales[perfil.usuario] = {
+                        ...(perfilesLocales[perfil.usuario] || {}),
+                        nombre: perfil.nombre || perfil.usuario,
+                        foto: perfil.foto_url || ""
+                    };
+                });
+
+                guardarDatos(perfilesKey, perfilesLocales);
+            }
+
+            (publicacionesBD || []).forEach(publicacion => {
+                const perfilAutor = perfilesPorId.get(
+                    publicacion.usuario_id
+                );
+
+                const autor = perfilAutor
+                    ? perfilAutor.usuario
+                    : publicacion.usuario_id;
+
+                idsPublicacionesSupabase.add(String(publicacion.id));
+
+                todas.push({
+                    id: Number(publicacion.id),
+                    idSupabase: publicacion.id,
+                    texto: publicacion.contenido || "",
+                    imagen: "",
+                    videoId: "",
+                    fecha: publicacion.creado_en
+                        ? new Date(publicacion.creado_en).toLocaleString("es-PE")
+                        : "",
+                    autor: autor
+                });
+            });
+
+        } catch (error) {
+            console.error(
+                "No se pudieron cargar las publicaciones de Supabase:",
+                error
+            );
+        }
+    }
     Object.keys(publicaciones).forEach(usuario => {
         if (!Array.isArray(publicaciones[usuario])) return;
 
-        publicaciones[usuario].forEach(publicacion => {
-            todas.push({
+    publicaciones[usuario].forEach(publicacion => {
+    if (
+        publicacion.idSupabase &&
+        idsPublicacionesSupabase.has(String(publicacion.idSupabase))
+    ) {
+        return;
+    }
+
+    todas.push({
                 ...publicacion,
                 autor: usuario
             });
