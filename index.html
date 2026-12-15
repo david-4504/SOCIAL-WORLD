@@ -810,8 +810,10 @@ if (window.supabase && typeof SUPABASE_URL !== "undefined" &&
 /* SESIÓN Y ALMACENAMIENTO */
 
 const sesion = sessionStorage.getItem("social_world_usuario");
-
-// Modo público de demostración: el visitante publica como @juandavid.
+if (!sesion) {
+    window.location.replace("login.html");
+}
+// Acceso mediante inicio de sesión.
 const URL_FUNCION_DEMO = SUPABASE_URL + "/functions/v1/social-world-demo";
 const USUARIO_DEMO = "juandavid";
 const ID_PERFIL_DEMO = "c871e8fe-41e0-4ae9-806d-679538912ab7";
