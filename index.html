@@ -2282,13 +2282,9 @@ function mostrarNotificacionesMuro() {
 
     if (!lista || !contador) return;
 
-    if (!sesion) {
-        contador.textContent = "0";
-        lista.textContent = "Inicia sesión para ver tus notificaciones.";
-        return;
-    }
-
-    const usuario = JSON.parse(sesion).usuario;
+ const usuario = sesion
+    ? JSON.parse(sesion).usuario
+    : "juandavid";
     const notificaciones = obtenerNotificaciones();
 
     const mias = notificaciones
